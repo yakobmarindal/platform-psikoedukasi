@@ -2,34 +2,34 @@
 
 - **Identitas:** `platform-psikoedukasi` | Jalur B | Fokus MVP: Stres dan Burnout Akademik Mahasiswa
 - **Teknologi Fase 1:** Vite + HTML5/CSS3/Vanilla JavaScript ES Modules (tanpa framework berat)
-- **Status Dokumentasi:** `RENCANA.md` v1.0 (disetujui pengguna, dipertahankan tanpa perubahan) | `STATUS.md` (diperbarui & masuk amend initial commit)
+- **Status Dokumentasi:** `RENCANA.md` v1.0 (disetujui pengguna, dipertahankan tanpa perubahan) | `STATUS.md` (diperbarui pasca Fitur #1)
 
 ## Keputusan Resmi Fase 1 (DIKUNCI)
 - Asesmen: Refleksi Mandiri Edukatif + disclaimer non-diagnosis | Deployment: Netlify | Sitasi: APA 7
 - MVP tepat 4 fitur: (1) Beranda & Disclaimer Etis, (2) Refleksi Mandiri + Skor Otomatis, (3) Kartu Psikoedukasi & Strategi Coping, (4) Rujukan APA 7 & Kotak Layanan Bantuan (**PERLU DIVERIFIKASI**)
 
-## Lingkungan & Kerangka Proyek (diverifikasi 10 Des 2026)
-- **Lingkungan:** Node.js v26.15.0 | npm 11.21.3 | Git 2.56.1.windows.2
-- **Vite & Dependensi:** Scaffold Vite Vanilla (`create-vite` 9.4.0, `vite@8.4.2`) + `package-lock.json` tersedia
-- **Struktur modular:** `src/styles/`, `src/data/`, `src/components/`, `src/logic/` tersedia (kode starter Vite `main.js`/`counter.js`/`style.css` dipertahankan, bukan fitur MVP)
+## Lingkungan & Struktur Aktual (diperbarui 10 Des 2026)
+- **Lingkungan:** Node.js v26.15.0 | npm 11.21.3 | Git 2.56.1.windows.2 | Vite `8.4.2`
+- **Struktur aktif `src/`:** `main.js`, `components/HomeView.js`, `styles/main.css`, `data/.gitkeep`, `logic/.gitkeep`
+- **Pembersihan starter Vite:** `src/counter.js`, `src/style.css`, `src/assets/{hero.png,vite.svg,javascript.svg}`, `public/{favicon.svg,icons.svg}`, `src/components/.gitkeep`, dan `src/styles/.gitkeep` dihapus; folder kosong `public/` dan `src/assets/` telah dihapus
 - **`.gitignore`:** Tersedia (mengabaikan `node_modules/`, `dist/`, `.env*`, log, file OS & editor)
 
-## Status Git, Server, dan Deployment
-- **Git lokal & cabang:** Berhasil diinisialisasi di root proyek (`platform-psikoedukasi`) | Cabang utama: `main`
-- **Identitas Git lokal:** Terkonfigurasi & terverifikasi pada scope lokal proyek (`user.name` dan `user.email` aktif)
-- **Initial commit:** Berhasil dibuat (1 commit awal termasuk amend `STATUS.md`; hash tidak disimpan di file karena berubah saat amend)
-- **Pesan commit:** `chore: inisialisasi kerangka proyek Vite dan dokumentasi awal`
-- **Verifikasi `node_modules/`:** Berhasil diabaikan oleh Git sesuai `.gitignore` baris 11 (`git check-ignore -v` & `!! node_modules/`)
-- **Remote & GitHub:** Belum ada remote | Belum terhubung atau diunggah ke GitHub
-- **Server & Deployment:** Vite dev server tidak dijalankan | Netlify: Belum dimulai | Database/Dashboard: Fase 2
+## Status Git, Build, Verifikasi Browser, dan Deployment
+- **Git lokal:** Cabang `main` memiliki 1 initial commit (`chore: inisialisasi kerangka proyek Vite dan dokumentasi awal`); Fitur #1 siap dikunci pada checkpoint commit kedua (`feat: implementasi fitur 1 beranda dan disclaimer etis`)
+- **Remote & Deployment:** Belum ada remote GitHub | Netlify: Belum dimulai | Database/Dashboard: Fase 2
+- **Build produksi (`npm run build`):** Berhasil pascapembersihan (`vite v8.4.2`, 6 modul ditransformasi, selesai 537 ms, keluaran di `dist/`)
+- **Verifikasi browser (`http://127.0.0.1:5173/`):** Berhasil pada desktop `1280×800` dan ponsel `320×640` — Beranda & Disclaimer Etis tampil penuh, tombol "Mulai Refleksi Mandiri" memunculkan pesan status (`role="status"`, `aria-live="polite"`), 0 error konsol/jaringan, 0 horizontal overflow
 
 ## Status Implementasi Fitur MVP
-- Beranda & disclaimer: Belum dimulai | Refleksi mandiri: Belum dimulai | Skor otomatis: Belum dimulai
-- Kartu psikoedukasi: Belum dimulai | Halaman referensi APA 7 & kotak bantuan: Belum dimulai
+- **Fitur #1 — Beranda & Disclaimer Etis:** **Selesai** (antarmuka modular `academic-calm`, `lang="id"`, responsif 320 px, tanpa klaim diagnosis/psikometrik)
+- **Fitur #2 — Modul Refleksi Mandiri & Skor Otomatis:** **Belum dikerjakan**
+- **Fitur #3 — Kartu Psikoedukasi & Strategi Coping Sesuai Skor:** **Belum dikerjakan**
+- **Fitur #4 — Rujukan APA 7 & Kotak Layanan Bantuan:** **Belum dikerjakan** (status kontak tetap `PERLU DIVERIFIKASI`)
 
-## Catatan `RENCANA.md` (Bagian H & J.1 — Dokumen Tidak Diubah)
-- **Bagian H & J.1 (Langkah 1–2):** Teks `RENCANA.md` masih melabeli struktur folder sebagai `← rencana` tanpa tanda centang status selesai karena dokumen dipertahankan utuh; secara aktual kerangka Vite, folder modular, dan initial commit Git lokal sudah terpenuhi.
+## Catatan `RENCANA.md` (Dokumen Dipertahankan Utuh)
+- `RENCANA.md` tidak diubah; label `← rencana` pada Bagian H dan status awal pada Bagian F/J tetap dipertahankan sesuai keputusan.
+- Penamaan komponen Beranda memakai `src/components/HomeView.js` sesuai instruksi implementasi Fitur #1 (pada rancangan konseptual Bagian H tertulis `HomeSection.js`).
 - **Catatan terbuka pra-implementasi:** Rubrik skor & pemetaan kartu (non-klinis), rujukan APA 7, dan verifikasi Kotak Layanan Bantuan belum ditetapkan.
 
 ## Langkah Berikutnya
-- Initial checkpoint Git lokal telah tersedia; tahap berikutnya menunggu instruksi pengguna: review struktur starter Vite, persiapan repository GitHub, atau mulai implementasi frontend modular sesuai `RENCANA.md`.
+- Setelah checkpoint commit kedua Fitur #1 tersimpan di `main`, tahap berikutnya adalah perancangan rubrik refleksi mandiri non-klinis sebelum memulai Fitur #2.

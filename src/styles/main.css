@@ -1,0 +1,529 @@
+/* ==========================================================================
+   Platform Asesmen Mandiri & Psikoedukasi Interaktif
+   Stylesheet Utama — Tema Academic-Calm
+   ========================================================================== */
+
+/* 1. Design Tokens (CSS Variables) */
+:root {
+  /* Warna dasar & permukaan */
+  --color-bg: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #eff3f1;
+  --color-border: #d9e1dd;
+  --color-border-strong: #bcc9c3;
+
+  /* Warna teks (kontras memenuhi standar aksesibilitas) */
+  --color-text-primary: #1c2825;
+  --color-text-secondary: #43524e;
+  --color-text-muted: #586762;
+
+  /* Warna aksen utama (sage-teal tenang) */
+  --color-accent: #2c5e56;
+  --color-accent-hover: #224a43;
+  --color-accent-active: #193832;
+  --color-accent-soft: #e6f0ee;
+  --color-accent-border: #9ec0b9;
+  --color-accent-text: #1c443d;
+  --color-on-accent: #ffffff;
+
+  /* Warna kotak Disclaimer Etis (parchment hangat, tidak mengintimidasi) */
+  --color-notice-bg: #fbf7ef;
+  --color-notice-border: #e5d8bf;
+  --color-notice-accent: #a6762b;
+  --color-notice-badge-bg: #f2e6cf;
+  --color-notice-heading: #634312;
+
+  /* Warna fokus aksesibilitas */
+  --color-focus: #1f6f62;
+
+  /* Tipografi sistem (tanpa ketergantungan font eksternal) */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-size-xs: 0.8125rem;
+  --font-size-sm: 0.9375rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-h2: clamp(1.1875rem, 1.8vw + 0.75rem, 1.375rem);
+  --font-size-h1: clamp(1.625rem, 3.2vw + 0.85rem, 2.375rem);
+  --line-height-tight: 1.25;
+  --line-height-base: 1.65;
+
+  /* Skala jarak */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Bentuk, bayangan, & transisi */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 37, 0.04), 0 6px 20px rgba(28, 40, 37, 0.04);
+  --shadow-button: 0 2px 6px rgba(44, 94, 86, 0.18);
+  --transition-fast: 160ms ease;
+
+  /* Tata letak */
+  --container-max: 52rem;
+}
+
+/* 2. Reset & Base Styles */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+  color: var(--color-text-primary);
+  background-color: var(--color-bg);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+}
+
+button {
+  font: inherit;
+}
+
+/* 3. Aksesibilitas Dasar */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: var(--space-4);
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: var(--space-4);
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* 4. Kerangka Halaman */
+.page-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+
+/* 5. Header Platform */
+.site-header {
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.site-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.brand-mark__icon {
+  flex-shrink: 0;
+  width: 2.125rem;
+  height: 2.125rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent-border);
+}
+
+.brand-mark__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brand-mark__name {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+}
+
+.brand-mark__sub {
+  font-size: var(--font-size-xs);
+  line-height: 1.3;
+  color: var(--color-text-muted);
+}
+
+.header-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+}
+
+/* 6. Konten Utama Beranda */
+.home-main {
+  flex: 1 0 auto;
+  padding-block: var(--space-8) var(--space-12);
+}
+
+.home-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* 7. Bagian Pengantar (Hero & Penjelasan) */
+.hero-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-card);
+}
+
+.hero-card__eyebrow {
+  display: inline-block;
+  margin-bottom: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.hero-card__title {
+  font-size: var(--font-size-h1);
+  font-weight: 700;
+  line-height: var(--line-height-tight);
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+  overflow-wrap: break-word;
+}
+
+.hero-card__lead {
+  margin-top: var(--space-4);
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+  max-width: 65ch;
+}
+
+.scope-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+.scope-item {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+}
+
+.scope-item__title {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.scope-item__text {
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+/* 8. Kotak Disclaimer Etis */
+.disclaimer-card {
+  background-color: var(--color-notice-bg);
+  border: 1px solid var(--color-notice-border);
+  border-left: 4px solid var(--color-notice-accent);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+}
+
+.disclaimer-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.disclaimer-card__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1875rem var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-notice-badge-bg);
+  color: var(--color-notice-heading);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.disclaimer-card__title {
+  font-size: var(--font-size-h2);
+  font-weight: 700;
+  line-height: var(--line-height-tight);
+  color: var(--color-notice-heading);
+}
+
+.disclaimer-card__intro {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-4);
+}
+
+.disclaimer-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.disclaimer-list__item {
+  position: relative;
+  padding-left: var(--space-5);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  color: var(--color-text-primary);
+}
+
+.disclaimer-list__item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.625em;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background-color: var(--color-notice-accent);
+}
+
+/* 9. Area Aksi Utama & Pesan Status */
+.action-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-card);
+}
+
+.action-card__title {
+  font-size: var(--font-size-h2);
+  font-weight: 600;
+  line-height: var(--line-height-tight);
+  color: var(--color-text-primary);
+}
+
+.action-card__description {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  max-width: 60ch;
+}
+
+.action-card__controls {
+  margin-top: var(--space-5);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--space-3) var(--space-6);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-button);
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.btn-primary:hover {
+  background-color: var(--color-accent-hover);
+  box-shadow: 0 4px 10px rgba(44, 94, 86, 0.24);
+}
+
+.btn-primary:active {
+  background-color: var(--color-accent-active);
+  transform: translateY(1px);
+  box-shadow: 0 1px 3px rgba(44, 94, 86, 0.2);
+}
+
+.btn-primary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* Status region untuk teknologi bantu (tetap di DOM agar aria-live terbaca andal) */
+.status-notice {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  margin-top: 0;
+  padding: 0 var(--space-4);
+  border: 0 solid transparent;
+  border-radius: var(--radius-md);
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+  transition:
+    opacity var(--transition-fast),
+    margin-top var(--transition-fast),
+    padding var(--transition-fast);
+}
+
+.status-notice.is-visible {
+  max-height: 16rem;
+  opacity: 1;
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-accent-border);
+}
+
+.status-notice.is-reannounced {
+  animation: status-pulse 320ms ease;
+}
+
+@keyframes status-pulse {
+  0% {
+    background-color: #d6e8e4;
+  }
+  100% {
+    background-color: var(--color-accent-soft);
+  }
+}
+
+/* 10. Footer Ringkas */
+.site-footer {
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  padding-block: var(--space-5);
+}
+
+.site-footer__text {
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+/* 11. Responsivitas Tablet & Desktop */
+@media (min-width: 600px) {
+  .container {
+    padding-inline: var(--space-6);
+  }
+
+  .hero-card,
+  .disclaimer-card,
+  .action-card {
+    padding: var(--space-8);
+  }
+
+  .hero-card__lead {
+    font-size: var(--font-size-lg);
+  }
+
+  .scope-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .btn-primary {
+    width: auto;
+    min-width: 15.5rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .home-main {
+    padding-block: var(--space-10) var(--space-12);
+  }
+
+  .home-stack {
+    gap: var(--space-8);
+  }
+}
+
+/* 12. Pengaturan Aksesibilitas Gerakan */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
