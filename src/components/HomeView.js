@@ -43,7 +43,7 @@ export function HomeView() {
         <div class="container home-stack">
           <section class="hero-card" aria-labelledby="platform-title">
             <p class="hero-card__eyebrow">Refleksi Mandiri &amp; Psikoedukasi</p>
-            <h1 id="platform-title" class="hero-card__title">
+            <h1 id="platform-title" class="hero-card__title" tabindex="-1">
               Platform Asesmen Mandiri &amp; Psikoedukasi Interaktif
             </h1>
             <p class="hero-card__lead">
@@ -101,7 +101,7 @@ export function HomeView() {
             <h2 id="action-heading" class="action-card__title">Langkah Awal Refleksi</h2>
             <p class="action-card__description">
               Setelah membaca pengantar dan Disclaimer Etis di atas, Anda dapat menekan tombol di
-              bawah ini untuk melihat status ketersediaan modul refleksi mandiri.
+              bawah ini untuk membuka modul refleksi mandiri.
             </p>
             <div class="action-card__controls">
               <button type="button" id="start-reflection-btn" class="btn-primary">
