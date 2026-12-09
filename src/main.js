@@ -1,6 +1,8 @@
 import './styles/main.css';
 import { HomeView } from './components/HomeView.js';
+import { PreviewZoneCard, PsychoeducationSection } from './components/PsychoeducationSection.js';
 import { ReflectionView, ScoreSummaryCard } from './components/ReflectionView.js';
+import { getPsychoeducationRecommendation, getZoneCardById } from './logic/recommendation.js';
 import { calculateReflectionScore } from './logic/scoring.js';
 
 const appRoot = document.querySelector('#app');
@@ -8,11 +10,14 @@ const appRoot = document.querySelector('#app');
 /**
  * State aplikasi hanya disimpan di memori selama halaman berjalan
  * (tanpa localStorage, sessionStorage, atau pengiriman ke server).
+ * State peninjauan zona lain (previewZoneId) dipisahkan dari hasil refleksi asli.
  */
 const appState = {
   currentView: 'home',
   answers: {},
   lastResult: null,
+  lastRecommendation: null,
+  previewZoneId: null,
 };
 
 function prefersReducedMotion() {
@@ -56,6 +61,8 @@ function renderReflection({ focusHeading = false } = {}) {
   appRoot.innerHTML = ReflectionView({
     answers: appState.answers,
     result: appState.lastResult,
+    recommendation: appState.lastRecommendation,
+    previewZoneId: appState.previewZoneId,
   });
 
   const form = appRoot.querySelector('#reflection-form');
@@ -64,6 +71,7 @@ function renderReflection({ focusHeading = false } = {}) {
   const progressBarFill = appRoot.querySelector('#progress-bar-fill');
   const validationFeedback = appRoot.querySelector('#validation-feedback');
   const summarySlot = appRoot.querySelector('#reflection-summary-slot');
+  const psychoeducationSlot = appRoot.querySelector('#psychoeducation-slot');
   const backHomeBtn = appRoot.querySelector('#back-home-btn');
 
   function updateProgressUI() {
@@ -150,9 +158,136 @@ function renderReflection({ focusHeading = false } = {}) {
     }
   }
 
+  function updateOtherZonePreviewUI({ focusPreview = false, returnFocusToPrimary = false } = {}) {
+    if (!psychoeducationSlot) {
+      return;
+    }
+
+    const recommendation = appState.lastRecommendation;
+    if (!recommendation || !recommendation.isAvailable || !recommendation.primaryZone) {
+      return;
+    }
+
+    const primaryZone = recommendation.primaryZone;
+    const previewCard =
+      appState.previewZoneId && appState.previewZoneId !== primaryZone.id
+        ? getZoneCardById(appState.previewZoneId)
+        : null;
+
+    if (!previewCard) {
+      appState.previewZoneId = null;
+    }
+
+    const previewPanel = psychoeducationSlot.querySelector('#other-zones-preview-panel');
+    const previewStatus = psychoeducationSlot.querySelector('#preview-zone-status');
+    const previewButtons = psychoeducationSlot.querySelectorAll('[data-action="preview-zone"]');
+
+    previewButtons.forEach((button) => {
+      const buttonZoneId = button.dataset.zoneId;
+      const isSelected = Boolean(previewCard && buttonZoneId === previewCard.zoneId);
+      button.classList.toggle('is-active', isSelected);
+      button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+
+      const metaEl = button.querySelector('.zone-preview-btn__meta');
+      const zoneCard = getZoneCardById(buttonZoneId);
+      if (metaEl && zoneCard) {
+        metaEl.textContent = `Skor ${zoneCard.scoreRange} · ${isSelected ? 'Sedang Dibuka' : 'Buka Bahan Bacaan'}`;
+      }
+    });
+
+    if (previewPanel) {
+      previewPanel.innerHTML = PreviewZoneCard({ previewCard, primaryZone });
+      const closeBtn = previewPanel.querySelector('#close-preview-zone-btn');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+          appState.previewZoneId = null;
+          updateOtherZonePreviewUI({ returnFocusToPrimary: true });
+        });
+      }
+    }
+
+    if (previewStatus) {
+      previewStatus.textContent = previewCard
+        ? `Menampilkan bahan bacaan zona lain: ${previewCard.zoneLabel}. Hasil refleksi Anda tetap ${primaryZone.label}.`
+        : `Bahan bacaan zona lain ditutup. Kembali ke kartu zona Anda: ${primaryZone.label}.`;
+    }
+
+    if (focusPreview && previewCard && previewPanel) {
+      const previewHeading = previewPanel.querySelector('#preview-zone-heading');
+      const previewCardEl = previewPanel.querySelector('#preview-zone-card');
+      if (previewCardEl) {
+        previewCardEl.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'nearest',
+        });
+      }
+      focusElementSafely(previewHeading);
+    }
+
+    if (returnFocusToPrimary) {
+      const primaryCardEl = psychoeducationSlot.querySelector('#primary-zone-card');
+      const primaryHeading = psychoeducationSlot.querySelector('#primary-zone-card-heading');
+      if (primaryCardEl) {
+        primaryCardEl.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }
+      focusElementSafely(primaryHeading);
+    }
+  }
+
+  function bindPsychoeducationActions() {
+    if (!psychoeducationSlot) {
+      return;
+    }
+
+    const previewButtons = psychoeducationSlot.querySelectorAll('[data-action="preview-zone"]');
+    previewButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const targetZoneId = button.dataset.zoneId;
+        const recommendation = appState.lastRecommendation;
+        if (
+          !targetZoneId ||
+          !recommendation ||
+          !recommendation.isAvailable ||
+          !recommendation.primaryZone ||
+          targetZoneId === recommendation.primaryZone.id
+        ) {
+          return;
+        }
+
+        const isClosingCurrent = appState.previewZoneId === targetZoneId;
+        appState.previewZoneId = isClosingCurrent ? null : targetZoneId;
+        updateOtherZonePreviewUI({ focusPreview: !isClosingCurrent });
+      });
+    });
+
+    const closeBtn = psychoeducationSlot.querySelector('#close-preview-zone-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        appState.previewZoneId = null;
+        updateOtherZonePreviewUI({ returnFocusToPrimary: true });
+      });
+    }
+  }
+
+  function clearResultsUI() {
+    appState.lastResult = null;
+    appState.lastRecommendation = null;
+    appState.previewZoneId = null;
+
+    if (summarySlot) {
+      summarySlot.innerHTML = '';
+    }
+    if (psychoeducationSlot) {
+      psychoeducationSlot.innerHTML = '';
+    }
+  }
+
   function handleResetReflection() {
     appState.answers = {};
-    appState.lastResult = null;
+    clearResultsUI();
 
     if (form) {
       form.reset();
@@ -166,11 +301,6 @@ function renderReflection({ focusHeading = false } = {}) {
 
     clearAllItemErrors();
     clearValidationNotice();
-
-    if (summarySlot) {
-      summarySlot.innerHTML = '';
-    }
-
     updateProgressUI();
 
     window.scrollTo({
@@ -208,12 +338,9 @@ function renderReflection({ focusHeading = false } = {}) {
 
       setItemErrorState(itemId, false);
 
-      // Bersihkan ringkasan lama bila pengguna mengubah jawaban agar skor tidak usang
-      if (appState.lastResult !== null) {
-        appState.lastResult = null;
-        if (summarySlot) {
-          summarySlot.innerHTML = '';
-        }
+      // Bersihkan ringkasan dan rekomendasi lama bila pengguna mengubah jawaban agar tidak usang
+      if (appState.lastResult !== null || appState.lastRecommendation !== null) {
+        clearResultsUI();
       }
 
       const status = updateProgressUI();
@@ -234,10 +361,7 @@ function renderReflection({ focusHeading = false } = {}) {
       const result = calculateReflectionScore(appState.answers);
 
       if (!result.isComplete) {
-        appState.lastResult = null;
-        if (summarySlot) {
-          summarySlot.innerHTML = '';
-        }
+        clearResultsUI();
 
         const incompleteIds = [...result.missingItemIds, ...result.invalidItemIds];
         clearAllItemErrors();
@@ -267,12 +391,25 @@ function renderReflection({ focusHeading = false } = {}) {
 
       clearAllItemErrors();
       clearValidationNotice();
+      const recommendation = getPsychoeducationRecommendation(result);
       appState.lastResult = result;
+      appState.lastRecommendation = recommendation;
+      appState.previewZoneId = null;
 
       if (summarySlot) {
         summarySlot.innerHTML = ScoreSummaryCard(result);
         bindSummaryActions();
+      }
 
+      if (psychoeducationSlot) {
+        psychoeducationSlot.innerHTML = PsychoeducationSection({
+          recommendation,
+          previewZoneId: null,
+        });
+        bindPsychoeducationActions();
+      }
+
+      if (summarySlot) {
         const summarySection = summarySlot.querySelector('#reflection-summary');
         const summaryHeading = summarySlot.querySelector('#summary-heading');
         if (summarySection) {
@@ -287,6 +424,7 @@ function renderReflection({ focusHeading = false } = {}) {
   }
 
   bindSummaryActions();
+  bindPsychoeducationActions();
 
   if (focusHeading) {
     window.scrollTo({ top: 0, behavior: 'auto' });

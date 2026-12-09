@@ -6,6 +6,8 @@ import {
   REFLECTION_METHODOLOGY_NOTE,
   REFLECTION_TIMEFRAME_INSTRUCTION,
 } from '../data/reflectionItems.js';
+import { getPsychoeducationRecommendation } from '../logic/recommendation.js';
+import { PsychoeducationSection } from './PsychoeducationSection.js';
 
 /**
  * Menghitung jumlah jawaban valid yang sudah tersimpan pada state memori.
@@ -102,11 +104,6 @@ export function ScoreSummaryCard(result) {
         </ul>
       </div>
 
-      <p class="summary-card__next-note">
-        Kartu psikoedukasi dan strategi coping lanjutan akan tersedia pada tahap pengembangan
-        berikutnya.
-      </p>
-
       <div class="summary-card__actions">
         <button type="button" id="reset-reflection-btn" class="btn-secondary">
           Ulangi Refleksi
@@ -120,15 +117,30 @@ export function ScoreSummaryCard(result) {
 }
 
 /**
- * Merender halaman Modul Refleksi Mandiri Interaktif (Fitur Inti #2).
+ * Merender halaman Modul Refleksi Mandiri Interaktif (Fitur Inti #2)
+ * beserta bagian Psikoedukasi & Strategi Coping Sesuai Skor (Fitur Inti #3).
  *
- * @param {{ answers?: Record<string, number>, result?: object | null }} [options]
+ * @param {{
+ *   answers?: Record<string, number>,
+ *   result?: object | null,
+ *   recommendation?: object | null,
+ *   previewZoneId?: string | null
+ * }} [options]
  * @returns {string} Markup HTML5 semantik untuk halaman refleksi mandiri.
  */
-export function ReflectionView({ answers = {}, result = null } = {}) {
+export function ReflectionView({
+  answers = {},
+  result = null,
+  recommendation = null,
+  previewZoneId = null,
+} = {}) {
   const totalItems = REFLECTION_ITEMS.length;
   const answeredCount = countAnsweredItems(answers);
   const progressWidth = Math.round((answeredCount / totalItems) * 100);
+  const effectiveRecommendation =
+    result && result.isComplete
+      ? recommendation || getPsychoeducationRecommendation(result)
+      : null;
 
   let questionCounter = 0;
 
@@ -324,6 +336,13 @@ export function ReflectionView({ answers = {}, result = null } = {}) {
 
           <div id="reflection-summary-slot" aria-live="polite">
             ${ScoreSummaryCard(result)}
+          </div>
+
+          <div id="psychoeducation-slot">
+            ${PsychoeducationSection({
+              recommendation: effectiveRecommendation,
+              previewZoneId,
+            })}
           </div>
         </div>
       </main>
