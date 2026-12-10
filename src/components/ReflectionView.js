@@ -3,6 +3,7 @@ import {
   MAX_TOTAL_SCORE,
   REFLECTION_DIMENSIONS,
   REFLECTION_ITEMS,
+  REFLECTION_ZONES,
 } from '../data/reflectionItems.js';
 import { t } from '../i18n/i18n.js';
 import { getPsychoeducationRecommendation } from '../logic/recommendation.js';
@@ -45,6 +46,21 @@ export function formatValidationMissingMessage(remainingCount) {
   return t(key, { count: remainingCount });
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escapeHtmlTags(value) {
+  return String(value ?? '')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 /**
  * Merender kartu Ringkasan Skor Refleksi (hanya bila hasil lengkap dan valid).
  *
@@ -56,8 +72,16 @@ export function ScoreSummaryCard(result) {
     return '';
   }
 
-  const zoneLabel = t(`reflection.zones.${result.zone.id}.label`);
-  const zoneDescription = t(`reflection.zones.${result.zone.id}.description`);
+  const canonicalZone = REFLECTION_ZONES.find((zone) => zone.id === result.zone.id) || null;
+  const safeZoneClass = canonicalZone ? ` summary-card--${canonicalZone.id}` : '';
+  const zoneLabel = canonicalZone
+    ? escapeHtmlTags(t(`reflection.zones.${canonicalZone.id}.label`))
+    : escapeHtml(result.zone.label ?? '');
+  const zoneDescription = canonicalZone
+    ? escapeHtmlTags(t(`reflection.zones.${canonicalZone.id}.description`))
+    : escapeHtml(result.zone.description ?? '');
+  const safeTotalScore = escapeHtml(result.totalScore);
+  const safeRangeLabel = escapeHtml(result.zone.rangeLabel ?? '');
 
   return `
     <header class="print-only-header">
@@ -67,7 +91,7 @@ export function ScoreSummaryCard(result) {
 
     <section
       id="reflection-summary"
-      class="summary-card summary-card--${result.zone.id}"
+      class="summary-card${safeZoneClass}"
       aria-labelledby="summary-heading"
     >
       <div class="summary-card__top">
@@ -81,7 +105,7 @@ export function ScoreSummaryCard(result) {
         <div class="summary-metric">
           <span class="summary-metric__label">${t('reflection.summary.totalScoreLabel')}</span>
           <p class="summary-metric__value" id="summary-total-score">
-            <span class="summary-metric__number">${result.totalScore}</span>
+            <span class="summary-metric__number">${safeTotalScore}</span>
             <span class="summary-metric__max">
               ${t('reflection.summary.ofMax', { max: MAX_TOTAL_SCORE })}
             </span>
@@ -92,7 +116,7 @@ export function ScoreSummaryCard(result) {
           <span class="summary-metric__label">${t('reflection.summary.zoneLabel')}</span>
           <p class="summary-zone__label" id="summary-zone-label">${zoneLabel}</p>
           <p class="summary-zone__range" id="summary-zone-range">
-            ${t('reflection.summary.zoneRange', { range: result.zone.rangeLabel })}
+            ${escapeHtmlTags(t('reflection.summary.zoneRange', { range: safeRangeLabel }))}
           </p>
         </div>
       </div>
@@ -112,7 +136,7 @@ export function ScoreSummaryCard(result) {
           id="summary-print-btn"
           class="btn-primary"
           data-action="print-report"
-          aria-label="${t('common.print.buttonAria')}"
+          aria-label="${escapeHtml(t('common.print.buttonAria'))}"
         >
           ${t('common.print.buttonLabel')}
         </button>
@@ -122,7 +146,7 @@ export function ScoreSummaryCard(result) {
           class="btn-secondary"
           data-action="share-platform"
           data-share-scope="summary"
-          aria-label="${t('common.share.buttonAria')}"
+          aria-label="${escapeHtml(t('common.share.buttonAria'))}"
         >
           ${t('common.share.buttonLabel')}
         </button>

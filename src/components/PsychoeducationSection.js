@@ -2,6 +2,27 @@ import { resolveReferencesByIds } from '../data/references.js';
 import { getTranslations, t } from '../i18n/i18n.js';
 import { getOtherZoneCards, TIE_STATUS } from '../logic/recommendation.js';
 
+const KNOWN_ZONE_MODIFIERS = new Set(['controlled', 'attention', 'high-load']);
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escapeHtmlTags(value) {
+  return String(value ?? '')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function sanitizeZoneModifier(zoneId) {
+  return KNOWN_ZONE_MODIFIERS.has(zoneId) ? zoneId : '';
+}
+
 /**
  * Mengembalikan teks terjemahan untuk kartu zona sambil mempertahankan seluruh
  * ID kanonis, rentang skor, dan referenceIds dari objek asli.
@@ -90,15 +111,21 @@ function renderInlineCitationMarkup(referenceIds) {
 
   if (refs.length === 1) {
     const ref = refs[0];
-    const ariaLabel = t('psychoeducation.inlineCitationAria', { citation: ref.inlineCitation });
-    return `<span class="inline-citation"><a class="inline-citation__link" href="#ref-${ref.id}" data-action="open-reference" data-ref-id="${ref.id}" aria-label="${ariaLabel}">${ref.inlineCitation}</a></span>`;
+    const safeId = escapeHtml(ref.id);
+    const ariaLabel = escapeHtml(
+      t('psychoeducation.inlineCitationAria', { citation: ref.inlineCitation }),
+    );
+    return `<span class="inline-citation"><a class="inline-citation__link" href="#ref-${safeId}" data-action="open-reference" data-ref-id="${safeId}" aria-label="${ariaLabel}">${escapeHtmlTags(ref.inlineCitation)}</a></span>`;
   }
 
   const linkedParts = refs
     .map((ref) => {
-      const innerLabel = ref.inlineCitation.replace(/^\(|\)$/g, '');
-      const ariaLabel = t('psychoeducation.inlineCitationAria', { citation: ref.inlineCitation });
-      return `<a class="inline-citation__link" href="#ref-${ref.id}" data-action="open-reference" data-ref-id="${ref.id}" aria-label="${ariaLabel}">${innerLabel}</a>`;
+      const safeId = escapeHtml(ref.id);
+      const innerLabel = escapeHtmlTags(ref.inlineCitation.replace(/^\(|\)$/g, ''));
+      const ariaLabel = escapeHtml(
+        t('psychoeducation.inlineCitationAria', { citation: ref.inlineCitation }),
+      );
+      return `<a class="inline-citation__link" href="#ref-${safeId}" data-action="open-reference" data-ref-id="${safeId}" aria-label="${ariaLabel}">${innerLabel}</a>`;
     })
     .join('; ');
 
@@ -114,12 +141,13 @@ function renderInlineCitationMarkup(referenceIds) {
  * @returns {string}
  */
 function formatTextWithInlineCitations(text, referenceIds) {
+  const safeText = escapeHtmlTags(text);
   const citationMarkup = renderInlineCitationMarkup(referenceIds);
   if (!citationMarkup) {
-    return text;
+    return safeText;
   }
 
-  const trimmed = text.trim();
+  const trimmed = safeText.trim();
   if (trimmed.endsWith('.')) {
     return `${trimmed.slice(0, -1)} ${citationMarkup}.`;
   }
@@ -170,6 +198,7 @@ function renderResourcesCallout() {
  * @returns {string}
  */
 function renderStrategiesList(strategies, headingTag = 'h4') {
+  const safeTag = headingTag === 'h5' ? 'h5' : 'h4';
   return `
     <ol class="strategy-list">
       ${strategies
@@ -178,16 +207,16 @@ function renderStrategiesList(strategies, headingTag = 'h4') {
             <li class="strategy-item">
               <div class="strategy-item__head">
                 <span class="strategy-item__index" aria-hidden="true">${index + 1}</span>
-                <${headingTag} class="strategy-item__title">${strategy.title}</${headingTag}>
+                <${safeTag} class="strategy-item__title">${escapeHtmlTags(strategy.title)}</${safeTag}>
               </div>
               <p class="strategy-item__explanation">
                 ${formatTextWithInlineCitations(strategy.explanation, strategy.referenceIds)}
               </p>
               <div class="strategy-steps-block">
-                <p class="strategy-steps-block__label">${t('psychoeducation.practicalStepsLabel')}</p>
+                <p class="strategy-steps-block__label">${escapeHtmlTags(t('psychoeducation.practicalStepsLabel'))}</p>
                 <ul class="strategy-steps">
                   ${strategy.practicalSteps
-                    .map((step) => `<li class="strategy-steps__item">${step}</li>`)
+                    .map((step) => `<li class="strategy-steps__item">${escapeHtmlTags(step)}</li>`)
                     .join('')}
                 </ul>
               </div>
@@ -212,12 +241,16 @@ export function PreviewZoneCard({ previewCard = null, primaryZone = null } = {})
   }
 
   const localizedPreview = localizeZoneCard(previewCard);
-  const primaryZoneLabel = t(`reflection.zones.${primaryZone.id}.label`);
+  const safePreviewModifier = sanitizeZoneModifier(localizedPreview.zoneId);
+  const safePrimaryZoneId = sanitizeZoneModifier(primaryZone.id);
+  const primaryZoneLabel = safePrimaryZoneId
+    ? escapeHtmlTags(t(`reflection.zones.${safePrimaryZoneId}.label`))
+    : escapeHtml(primaryZone.label ?? '');
 
   return `
     <article
       id="preview-zone-card"
-      class="psycho-zone-card psycho-zone-card--preview psycho-zone-card--${localizedPreview.zoneId}"
+      class="psycho-zone-card psycho-zone-card--preview${safePreviewModifier ? ` psycho-zone-card--${safePreviewModifier}` : ''}"
       aria-labelledby="preview-zone-heading"
     >
       <div class="preview-zone-banner">
@@ -230,24 +263,24 @@ export function PreviewZoneCard({ previewCard = null, primaryZone = null } = {})
           </span>
         </div>
         <p class="preview-zone-banner__note">
-          ${t('psychoeducation.otherZones.previewNoteBefore')}<strong>${primaryZoneLabel}</strong>${t('psychoeducation.otherZones.previewNoteMiddle', { range: primaryZone.rangeLabel })}
+          ${t('psychoeducation.otherZones.previewNoteBefore')}<strong>${primaryZoneLabel}</strong>${escapeHtmlTags(t('psychoeducation.otherZones.previewNoteMiddle', { range: primaryZone.rangeLabel }))}
         </p>
       </div>
 
       <div class="psycho-zone-card__meta">
-        <span class="psycho-zone-pill psycho-zone-pill--${localizedPreview.zoneId}">
-          ${localizedPreview.zoneLabel}
+        <span class="psycho-zone-pill${safePreviewModifier ? ` psycho-zone-pill--${safePreviewModifier}` : ''}">
+          ${escapeHtmlTags(localizedPreview.zoneLabel)}
         </span>
         <span class="psycho-zone-range">
-          ${t('psychoeducation.scoreRange', { range: localizedPreview.scoreRange })}
+          ${escapeHtmlTags(t('psychoeducation.scoreRange', { range: localizedPreview.scoreRange }))}
         </span>
       </div>
 
       <h4 id="preview-zone-heading" class="psycho-zone-card__title" tabindex="-1">
-        ${localizedPreview.title}
+        ${escapeHtmlTags(localizedPreview.title)}
       </h4>
 
-      <p class="psycho-zone-card__intro">${localizedPreview.introduction}</p>
+      <p class="psycho-zone-card__intro">${escapeHtmlTags(localizedPreview.introduction)}</p>
       <p class="psycho-zone-card__desc">
         ${formatTextWithInlineCitations(localizedPreview.description, localizedPreview.referenceIds)}
       </p>
@@ -257,7 +290,7 @@ export function PreviewZoneCard({ previewCard = null, primaryZone = null } = {})
         ${renderStrategiesList(localizedPreview.strategies, 'h5')}
       </div>
 
-      <p class="psycho-zone-card__closing">${localizedPreview.closingNote}</p>
+      <p class="psycho-zone-card__closing">${escapeHtmlTags(localizedPreview.closingNote)}</p>
 
       <div class="preview-zone-card__actions">
         <button
@@ -365,19 +398,20 @@ function renderDimensionStrategiesBlock(recommendation) {
   const packagesMarkup = dimensionTips
     .map((rawPkg) => {
       const pkg = localizeDimensionPackage(rawPkg);
+      const safeDimId = escapeHtml(pkg.dimensionId);
       const scoreText = scoreByDimensionId.get(pkg.dimensionId) || '';
       return `
         <article
           class="dimension-tip-card"
-          data-dimension-id="${pkg.dimensionId}"
-          aria-labelledby="dimension-tip-heading-${pkg.dimensionId}"
+          data-dimension-id="${safeDimId}"
+          aria-labelledby="dimension-tip-heading-${safeDimId}"
         >
           <div class="dimension-tip-card__header">
-            <span class="dimension-tip-card__tag">${pkg.dimensionLabel}</span>
-            ${scoreText ? `<span class="dimension-tip-card__score">${scoreText}</span>` : ''}
+            <span class="dimension-tip-card__tag">${escapeHtmlTags(pkg.dimensionLabel)}</span>
+            ${scoreText ? `<span class="dimension-tip-card__score">${escapeHtmlTags(scoreText)}</span>` : ''}
           </div>
-          <h4 id="dimension-tip-heading-${pkg.dimensionId}" class="dimension-tip-card__title">
-            ${pkg.title}
+          <h4 id="dimension-tip-heading-${safeDimId}" class="dimension-tip-card__title">
+            ${escapeHtmlTags(pkg.title)}
           </h4>
           <p class="dimension-tip-card__intro">
             ${formatTextWithInlineCitations(pkg.introduction, pkg.referenceIds)}
@@ -396,13 +430,13 @@ function renderDimensionStrategiesBlock(recommendation) {
     >
       <div class="dimension-strategies__header">
         <span class="dimension-status-badge dimension-status-badge--${statusBadgeModifier}">
-          ${statusBadgeLabel}
+          ${escapeHtmlTags(statusBadgeLabel)}
         </span>
         <h3 id="dimension-strategies-heading" class="dimension-strategies__title">
           ${t('psychoeducation.dimensionsSection.heading')}
         </h3>
         <p class="dimension-strategies__message" id="dimension-strategies-message">
-          ${localizedSummaryMessage}
+          ${escapeHtmlTags(localizedSummaryMessage)}
         </p>
       </div>
 
@@ -457,7 +491,11 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
 
   const { primaryZone, primaryZoneCard } = recommendation;
   const localizedPrimaryCard = localizeZoneCard(primaryZoneCard);
-  const primaryZoneLabel = t(`reflection.zones.${primaryZone.id}.label`);
+  const safePrimaryModifier = sanitizeZoneModifier(localizedPrimaryCard.zoneId);
+  const safePrimaryZoneId = sanitizeZoneModifier(primaryZone.id);
+  const primaryZoneLabel = safePrimaryZoneId
+    ? escapeHtmlTags(t(`reflection.zones.${safePrimaryZoneId}.label`))
+    : escapeHtml(primaryZone.label ?? '');
   const otherZoneCards = getOtherZoneCards(primaryZone.id);
   const activePreviewCard =
     otherZoneCards.find((card) => card.zoneId === previewZoneId) || null;
@@ -476,13 +514,13 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
           type="button"
           class="zone-preview-btn ${isSelected ? 'is-active' : ''}"
           data-action="preview-zone"
-          data-zone-id="${card.zoneId}"
+          data-zone-id="${escapeHtml(card.zoneId)}"
           aria-pressed="${isSelected ? 'true' : 'false'}"
           aria-controls="other-zones-preview-panel"
         >
-          <span class="zone-preview-btn__title">${localizedOther.zoneLabel}</span>
+          <span class="zone-preview-btn__title">${escapeHtmlTags(localizedOther.zoneLabel)}</span>
           <span class="zone-preview-btn__meta">
-            ${metaText}
+            ${escapeHtmlTags(metaText)}
           </span>
         </button>
       `;
@@ -505,7 +543,7 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
 
       <article
         id="primary-zone-card"
-        class="psycho-zone-card psycho-zone-card--primary psycho-zone-card--${localizedPrimaryCard.zoneId}"
+        class="psycho-zone-card psycho-zone-card--primary${safePrimaryModifier ? ` psycho-zone-card--${safePrimaryModifier}` : ''}"
         aria-labelledby="primary-zone-card-heading"
       >
         <div class="psycho-zone-card__top-row">
@@ -513,20 +551,20 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
             ${t('psychoeducation.primaryZoneBadge')}
           </span>
           <div class="psycho-zone-card__meta">
-            <span class="psycho-zone-pill psycho-zone-pill--${localizedPrimaryCard.zoneId}">
-              ${localizedPrimaryCard.zoneLabel}
+            <span class="psycho-zone-pill${safePrimaryModifier ? ` psycho-zone-pill--${safePrimaryModifier}` : ''}">
+              ${escapeHtmlTags(localizedPrimaryCard.zoneLabel)}
             </span>
             <span class="psycho-zone-range">
-              ${t('psychoeducation.scoreRange', { range: localizedPrimaryCard.scoreRange })}
+              ${escapeHtmlTags(t('psychoeducation.scoreRange', { range: localizedPrimaryCard.scoreRange }))}
             </span>
           </div>
         </div>
 
         <h3 id="primary-zone-card-heading" class="psycho-zone-card__title" tabindex="-1">
-          ${localizedPrimaryCard.title}
+          ${escapeHtmlTags(localizedPrimaryCard.title)}
         </h3>
 
-        <p class="psycho-zone-card__intro">${localizedPrimaryCard.introduction}</p>
+        <p class="psycho-zone-card__intro">${escapeHtmlTags(localizedPrimaryCard.introduction)}</p>
         <p class="psycho-zone-card__desc">
           ${formatTextWithInlineCitations(localizedPrimaryCard.description, localizedPrimaryCard.referenceIds)}
         </p>
@@ -536,7 +574,7 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
           ${renderStrategiesList(localizedPrimaryCard.strategies, 'h4')}
         </div>
 
-        <p class="psycho-zone-card__closing">${localizedPrimaryCard.closingNote}</p>
+        <p class="psycho-zone-card__closing">${escapeHtmlTags(localizedPrimaryCard.closingNote)}</p>
       </article>
 
       ${renderDimensionStrategiesBlock(recommendation)}

@@ -22,7 +22,8 @@ function escapeXml(value) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 /**
@@ -190,7 +191,7 @@ export function DimensionChart(result) {
     .map(
       (row) => `
         <li>
-          ${row.label}: ${t('reflection.summary.dimensionValue', { score: row.score, max: row.maxScore })}
+          ${escapeXml(row.label)}: ${escapeXml(t('reflection.summary.dimensionValue', { score: row.score, max: row.maxScore }))}
         </li>
       `,
     )
@@ -213,7 +214,7 @@ export function DimensionChart(result) {
         <svg
           id="dimension-profile-svg"
           class="dimension-chart__svg"
-          viewBox="0 0 380 244"
+          viewBox="0 0 380 256"
           width="100%"
           role="img"
           aria-label="${escapeXml(ariaSummary)}"

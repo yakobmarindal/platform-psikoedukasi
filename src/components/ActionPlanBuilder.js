@@ -19,6 +19,21 @@ import {
 } from '../logic/actionPlan.js';
 import { renderApa7ReferenceHtml } from './ResourcesView.js';
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escapeHtmlTags(value) {
+  return String(value ?? '')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function resolveLocalizedStrategy(strategy) {
   const dict = getTranslations();
   if (strategy.sourceType === 'zone') {
@@ -122,6 +137,7 @@ export function ActionPlanBuilder({
   const pickerButtonsMarkup = localizedAvailable
     .map((strategy) => {
       const isSelected = selectedIdSet.has(strategy.id);
+      const safeStrategyId = escapeHtml(strategy.id);
       const stateLabel = isSelected
         ? t('reflection.actionPlan.selectedAction')
         : t('reflection.actionPlan.selectAction');
@@ -131,15 +147,15 @@ export function ActionPlanBuilder({
           type="button"
           class="plan-picker-item ${isSelected ? 'is-selected' : ''} ${summary.isFull && !isSelected ? 'is-at-limit' : ''}"
           data-action="toggle-plan-strategy"
-          data-strategy-id="${strategy.id}"
+          data-strategy-id="${safeStrategyId}"
           aria-pressed="${isSelected ? 'true' : 'false'}"
         >
           <span class="plan-picker-item__top">
-            <span class="plan-picker-item__source">${strategy.sourceTag}</span>
-            <span class="plan-picker-item__badge">${stateLabel}</span>
+            <span class="plan-picker-item__source">${escapeHtmlTags(strategy.sourceTag)}</span>
+            <span class="plan-picker-item__badge">${escapeHtmlTags(stateLabel)}</span>
           </span>
-          <span class="plan-picker-item__title">${strategy.title}</span>
-          <span class="plan-picker-item__desc">${strategy.explanation}</span>
+          <span class="plan-picker-item__title">${escapeHtmlTags(strategy.title)}</span>
+          <span class="plan-picker-item__desc">${escapeHtmlTags(strategy.explanation)}</span>
         </button>
       `;
     })
@@ -147,7 +163,7 @@ export function ActionPlanBuilder({
 
   const dict = getTranslations();
   const guideItemsMarkup = dict.reflection.actionPlan.card.guideItems
-    .map((item) => `<li class="action-plan-guide__item">${item}</li>`)
+    .map((item) => `<li class="action-plan-guide__item">${escapeHtmlTags(item)}</li>`)
     .join('');
 
   const selectedListMarkup =
@@ -155,38 +171,42 @@ export function ActionPlanBuilder({
       ? `
         <ol class="plan-selected-list" id="action-plan-selected-list">
           ${localizedSelected
-            .map(
-              (strategy, index) => `
-                <li class="plan-selected-item" data-selected-strategy-id="${strategy.id}">
+            .map((strategy, index) => {
+              const safeStrategyId = escapeHtml(strategy.id);
+              const removeAria = escapeHtml(
+                t('reflection.actionPlan.removeButtonAria', {
+                  title: strategy.title,
+                }),
+              );
+              return `
+                <li class="plan-selected-item" data-selected-strategy-id="${safeStrategyId}">
                   <div class="plan-selected-item__header">
                     <div class="plan-selected-item__title-wrap">
                       <span class="strategy-item__index" aria-hidden="true">${index + 1}</span>
                       <div>
-                        <span class="plan-selected-item__source">${strategy.sourceTag}</span>
-                        <h4 class="plan-selected-item__title">${strategy.title}</h4>
+                        <span class="plan-selected-item__source">${escapeHtmlTags(strategy.sourceTag)}</span>
+                        <h4 class="plan-selected-item__title">${escapeHtmlTags(strategy.title)}</h4>
                       </div>
                     </div>
                     <button
                       type="button"
                       class="btn-ghost plan-selected-item__remove"
                       data-action="remove-plan-strategy"
-                      data-strategy-id="${strategy.id}"
-                      aria-label="${t('reflection.actionPlan.removeButtonAria', {
-                        title: strategy.title,
-                      })}"
+                      data-strategy-id="${safeStrategyId}"
+                      aria-label="${removeAria}"
                     >
-                      ${t('reflection.actionPlan.removeButton')}
+                      ${escapeHtmlTags(t('reflection.actionPlan.removeButton'))}
                     </button>
                   </div>
-                  <p class="plan-selected-item__desc">${strategy.explanation}</p>
+                  <p class="plan-selected-item__desc">${escapeHtmlTags(strategy.explanation)}</p>
                   <ul class="strategy-steps">
                     ${strategy.practicalSteps
-                      .map((step) => `<li class="strategy-steps__item">${step}</li>`)
+                      .map((step) => `<li class="strategy-steps__item">${escapeHtmlTags(step)}</li>`)
                       .join('')}
                   </ul>
                 </li>
-              `,
-            )
+              `;
+            })
             .join('')}
         </ol>
       `
@@ -234,7 +254,7 @@ export function ActionPlanBuilder({
           role="status"
           aria-live="polite"
           aria-atomic="true"
-        >${feedbackMessage}</div>
+        >${escapeHtml(feedbackMessage)}</div>
 
         <div
           class="plan-picker-list"
@@ -330,7 +350,7 @@ export function PrintReportAppendix({ recommendation = null, selectedIds = [] } 
   const refsListMarkup = relevantReferences
     .map(
       (ref) => `
-        <li class="print-apa7-item" data-print-ref-id="${ref.id}">
+        <li class="print-apa7-item" data-print-ref-id="${escapeHtml(ref.id)}">
           ${renderApa7ReferenceHtml(ref)}
         </li>
       `,

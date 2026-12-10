@@ -1,35 +1,33 @@
 # STATUS PROYEK — platform-psikoedukasi
 
 - **Identitas:** `platform-psikoedukasi` | Jalur B | Fokus: Stres dan Burnout Akademik Mahasiswa
-- **Teknologi Fase 1:** Vite `8.4.2` + HTML5/CSS3/Vanilla JS ES Modules (tanpa framework/dependensi baru)
-- **Dokumentasi:** `RENCANA.md` **v1.1** (tidak diubah) | `STATUS.md` (diperbarui 10 Des 2026 untuk finalisasi Fitur #6)
+- **Teknologi:** Vite `8.4.2` + HTML5/CSS3/Vanilla JS ES Modules + Node.js built-in test runner (tanpa dependensi baru)
+- **Baseline:** Branch `main` (commit #8 `458ef95` sesuai konteks pengguna) | Fitur #1–#6 selesai | `RENCANA.md` tidak diubah
 
-## Keputusan Resmi Fase 1 (DIKUNCI — RENCANA.md v1.1)
-- **Asesmen:** **Opsi 2 — Refleksi Mandiri Edukatif, Non-Diagnosis** (9 butir Fitur #2 bukan alat diagnosis/psikometri; sitasi ilmiah Fitur #3 tidak berarti butir refleksi tervalidasi psikometrik) | **Deployment:** Netlify
-- **Standar Ilmiah (APA 7):** Satu sumber data kanonis (`src/data/references.js`) untuk tepat 6 referensi akademik & 5 layanan bantuan tanpa DOI/kontak rekaan
-- **Privasi & State:** State in-memory sesi browser (`navigation`, `reflection`, `actionPlan`, timer); tanpa `localStorage`, `sessionStorage`, cookie aplikasi, database, atau pengiriman server
+## Keputusan Terkunci (Fase 1)
+- **Asesmen:** Opsi 2 — Refleksi Mandiri Edukatif Non-Diagnosis (9 butir bukan alat diagnosis/psikometri tervalidasi)
+- **Data Kanonis:** `src/data/references.js` (6 referensi APA 7, 5 DOI, 5 layanan bantuan, catatan konseling kampus)
+- **Privasi Sisi Klien:** State *in-memory* sesi; tanpa storage browser, cookie aplikasi, analitik, atau pengiriman data server
 
-## Struktur Aktual `src/` (10 Des 2026)
-- **Entry & Gaya:** `src/main.js`, `src/styles/main.css` (animasi mikro 150–300ms, `prefers-reduced-motion`, & `@page`/`@media print` A4 maksimal 2 halaman)
-- **i18n (Fitur #5–#6):** `src/i18n/id.js`, `src/i18n/en.js`, `src/i18n/i18n.js` (sistem dwibahasa ID/EN tetap tersedia; default `'id'`)
-- **Data Kanonis:** `src/data/reflectionItems.js`, `src/data/psychoeducationCards.js`, `src/data/references.js` (utuh)
-- **Komponen:** `SiteChrome.js`, `HomeView.js`, `ReflectionView.js`, `DimensionChart.js`, `MicroBreakTimer.js`, `PsychoeducationSection.js`, `ActionPlanBuilder.js`, `ResourcesView.js`
-- **Logika & Uji:** `scoring.js` (`scoring.test.js`), `recommendation.js` (`recommendation.test.js`), `references.test.js`, `i18n.test.js`, `sound.js`, `actionPlan.js`, `share.js`, `usp.test.js`
+## Status Audit Pra-Rilis Global (10 Des 2026) — Selesai Terverifikasi
+- **Keamanan & XSS:** Audit 14 sink `innerHTML` (`src/main.js`) & 8 komponen (`src/components/`); 0 celah XSS runtime; diterapkan hardening minimal escaping HTML/atribut & validasi URL `http:`/`https:` pada 6 komponen (`ResourcesView`, `ReflectionView`, `MicroBreakTimer`, `ActionPlanBuilder`, `PsychoeducationSection`, `DimensionChart`)
+- **Privasi & Pelacakan:** Audit `src/`, `index.html`, `dist/`: 0 `localStorage`, 0 `sessionStorage`, 0 `document.cookie`, 0 `XMLHttpRequest`, 0 tracker/font eksternal; 1 `fetch(` di bundle hanya polyfill `modulepreload` Vite; audio default mati (`enabled = false`); fitur Bagikan hanya menyalin URL publik bersih
+- **Integritas APA 7, Layanan & Tautan:** Tepat 6 referensi APA 7 utuh; 5 DOI aktif terverifikasi live (HTTP 302 + Crossref); buku Lazarus & Folkman (1984) tanpa DOI fiktif; tepat 5 layanan bantuan (3 Indonesia + 2 global) & catatan konseling kampus utuh; tepat **11 tautan eksternal** seluruhnya memakai `target="_blank" rel="noopener noreferrer"`
+- **Perbaikan SVG Cetak A4:** `DimensionChart.js` (`viewBox="0 0 380 256"`) & `@media print` `main.css` (`padding: 8pt 10pt 12pt`, `overflow: visible`, `max-height: 66mm`, caption `padding-bottom: 2pt`) — keterangan skala ID & EN utuh tanpa terpotong
+- **Metadata Global `index.html`:** Lengkap (`theme-color: #2c5e56`, `og:title`, `og:description` non-diagnosis, `og:type: website`, `og:locale: id_ID`, `og:locale:alternate: en_US`, `twitter:card: summary`); 0 duplikasi; tanpa `og:url`/domain fiktif
+- **Lokalisasi & Dokumentasi:** Paritas penuh `id.js`/`en.js` terjaga; `README.md` publik dibuat (11 bagian, 6 APA 7 kanonis, lisensi dicatat belum ditetapkan, tanpa URL GitHub/Netlify fiktif)
 
-## Status Fitur & Checkpoint Git
-- **Fitur #1–#5:** **Selesai & utuh** (`949db44`, `9072a96`, `2d1443f`, `f7e15df`, `ba127ea`)
-- **Fitur #6 — USP & UI/UX Polish Kelas Atas:** **Selesai diimplementasikan & siap dikunci sebagai checkpoint Git #8** (berbasis baseline `ba127ea` di branch `main`, dengan 7 berkas baru & 9 berkas diubah):
-  - **Grafik SVG, Jeda Mikro 90 Detik, & Audio Opsional:** Inline SVG 0–9 (`DimensionChart.js`), timer 3 fase (`MicroBreakTimer.js`, rujukan `albulescu-2022` & `regehr-2013`), Web Audio default mati (`sound.js`)
-  - **Rencana 72 Jam & Cetak PDF A4 Maksimal 2 Halaman:** Pilih 1–3 strategi kanonis (`actionPlan.js`, `ActionPlanBuilder.js`), pemisahan empty state `0/3` layar vs cetak ID/EN, `@page { size: A4 portrait; margin: 12mm 14mm; }` → Hal. 1 (Header + Ringkasan + SVG), Hal. 2 (Rencana 72 Jam + Disclaimer + APA 7 relevan)
-  - **Dwibahasa ID/EN, Privasi & Bagikan:** Seluruh teks tersedia dalam ID/EN; lencana privasi berdasar audit kode tanpa storage/cookie/analitik/pengiriman server; tombol Bagikan menyalin URL bersih (`share.js`)
+## Bukti Pengujian, Build & Verifikasi Produksi (10 Des 2026)
+- **Unit Test (`node --test`):** Lulus **94/94** (0 gagal, 0 skipped) — seluruh **87/87 baseline** lulus utuh + **7 uji audit baru** (`src/logic/audit.test.js`)
+- **Build Produksi (`npm run build`):** Berhasil (`exit code 0`, **24 modul**, 419 ms, 0 error/warning)
+- **Pemeriksaan `dist/`:** 3 berkas bersih (`dist/index.html`, `dist/assets/index-Lpfe2sNu.css`, `dist/assets/index-B022zB1p.js`); 0 broken asset; 0 `console.*` pada `src/` dan bundle; metadata baru masuk ke `dist/index.html`
+- **Verifikasi Browser Produksi (`vite preview` + Chrome Headless):** Halaman `dist/` termuat normal; 0 error konsol; 0 request gagal; pengalih ID/EN & Fitur #1–#6 berjalan tanpa regresi
+- **Verifikasi Cetak PDF A4:** Tepat **2 halaman** A4 portrait pada 4 skenario (`ID 0/3`, `ID 3/3`, `EN 0/3`, `EN 3/3`); grafik SVG & keterangan skala bawah tampil utuh dan proporsional
 
-## Ringkasan Bukti Verifikasi Sebelumnya (10 Des 2026)
-- **Unit Test (`node --test`):** Lulus **87/87** (`i18n.test.js` 11/11, `scoring.test.js` 20/20, `recommendation.test.js` 29/29, `references.test.js` 12/12, `usp.test.js` 15/15; 0 gagal, 0 skipped)
-- **Build Produksi (`npm run build`):** Berhasil (`exit code 0`, **24 modul**, `dist/`, 0 error/warning)
-- **Verifikasi Browser Chrome/Edge:** Cetak PDF A4 tepat **2 halaman** (`0/3`, `1/3`, `3/3` termasuk 6 referensi APA 7, ID & EN), tampilan layar normal (`http://127.0.0.1:5173/`) & empty state `0/3` utuh tanpa overflow (`1280×800`, `768×1024`, `320×640`)
-- **Status Checkpoint Git:** Berbasis commit #7 `ba127ea` pada `main` dengan `node_modules/` & `dist/` tetap diabaikan; perubahan Fitur #6 (16 berkas) siap dikunci sebagai **checkpoint Git #8**
+## Keterbatasan Tersisa
+- Lisensi proyek belum ditetapkan (tidak ada file `LICENSE` maupun field `license` di `package.json`).
+- Domain/URL publik resmi belum tersedia sehingga `og:url` dan tautan repositori/live tidak dicantumkan.
+- Audit privasi mencakup kode aplikasi sisi klien; log akses server/hosting, cache peramban, dan jaringan pengguna berada di luar cakupan audit kode.
 
-## Urutan Roadmap Berikutnya
-1. **Finalisasi checkpoint Git #8 untuk Fitur #6.**
-2. **Audit Pra-Rilis Global.**
-3. **Publikasi GitHub dan Deployment Netlify.**
+## Tahap Berikutnya
+- **Kesiapan commit final pra-publikasi GitHub & Netlify** (belum di-commit, belum dipublikasikan ke GitHub, dan belum di-deploy ke Netlify).

@@ -271,9 +271,21 @@ export function createMicroBreakTimerController(options = {}) {
   };
 }
 
+const VALID_TIMER_STATUSES = new Set(['idle', 'running', 'paused', 'completed']);
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function renderReferenceAnchor(ref) {
   const ariaLabel = t('psychoeducation.inlineCitationAria', { citation: ref.inlineCitation });
-  return `<a class="inline-citation__link" href="#ref-${ref.id}" data-action="open-reference" data-ref-id="${ref.id}" aria-label="${ariaLabel}">${ref.narrativeCitation}</a>`;
+  const safeId = escapeHtml(ref.id);
+  return `<a class="inline-citation__link" href="#ref-${safeId}" data-action="open-reference" data-ref-id="${safeId}" aria-label="${escapeHtml(ariaLabel)}">${escapeHtml(ref.narrativeCitation)}</a>`;
 }
 
 /**
@@ -283,14 +295,42 @@ function renderReferenceAnchor(ref) {
  * @returns {string}
  */
 export function MicroBreakTimer(snapshot = null) {
-  const safeSnapshot = snapshot || {
-    status: 'idle',
-    remainingSeconds: MICRO_BREAK_DURATION_SECONDS,
-    elapsedSeconds: 0,
-    formattedTime: formatTimerMMSS(MICRO_BREAK_DURATION_SECONDS),
-    phaseIndex: 0,
-    phaseNumber: 1,
-    dashOffset: MICRO_BREAK_RING_CIRCUMFERENCE,
+  const rawSnapshot = snapshot && typeof snapshot === 'object' ? snapshot : null;
+  const safeStatus =
+    rawSnapshot && VALID_TIMER_STATUSES.has(rawSnapshot.status) ? rawSnapshot.status : 'idle';
+  const safeRemainingSeconds =
+    rawSnapshot && typeof rawSnapshot.remainingSeconds === 'number' && Number.isFinite(rawSnapshot.remainingSeconds)
+      ? Math.max(0, Math.min(MICRO_BREAK_DURATION_SECONDS, Math.ceil(rawSnapshot.remainingSeconds)))
+      : MICRO_BREAK_DURATION_SECONDS;
+  const safeElapsedSeconds =
+    rawSnapshot && typeof rawSnapshot.elapsedSeconds === 'number' && Number.isFinite(rawSnapshot.elapsedSeconds)
+      ? Math.max(0, Math.min(MICRO_BREAK_DURATION_SECONDS, Math.round(rawSnapshot.elapsedSeconds)))
+      : MICRO_BREAK_DURATION_SECONDS - safeRemainingSeconds;
+  const safePhaseIndex =
+    rawSnapshot && Number.isInteger(rawSnapshot.phaseIndex) && rawSnapshot.phaseIndex >= 0 && rawSnapshot.phaseIndex <= 2
+      ? rawSnapshot.phaseIndex
+      : 0;
+  const safePhaseNumber =
+    rawSnapshot && Number.isInteger(rawSnapshot.phaseNumber) && rawSnapshot.phaseNumber >= 1 && rawSnapshot.phaseNumber <= 3
+      ? rawSnapshot.phaseNumber
+      : safePhaseIndex + 1;
+  const safeDashOffset =
+    rawSnapshot && typeof rawSnapshot.dashOffset === 'number' && Number.isFinite(rawSnapshot.dashOffset)
+      ? rawSnapshot.dashOffset
+      : MICRO_BREAK_RING_CIRCUMFERENCE;
+  const safeFormattedTime =
+    rawSnapshot && typeof rawSnapshot.formattedTime === 'string' && rawSnapshot.formattedTime.trim() !== ''
+      ? escapeHtml(rawSnapshot.formattedTime)
+      : formatTimerMMSS(safeRemainingSeconds);
+
+  const safeSnapshot = {
+    status: safeStatus,
+    remainingSeconds: safeRemainingSeconds,
+    elapsedSeconds: safeElapsedSeconds,
+    formattedTime: safeFormattedTime,
+    phaseIndex: safePhaseIndex,
+    phaseNumber: safePhaseNumber,
+    dashOffset: safeDashOffset,
   };
 
   const dict = getTranslations();

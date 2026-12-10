@@ -27,6 +27,38 @@ const EXTERNAL_LINK_ICON = `
   </svg>
 `;
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escapeHtmlTags(value) {
+  return String(value ?? '')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function sanitizeExternalUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || rawUrl.trim() === '') {
+    return '';
+  }
+
+  try {
+    const trimmed = rawUrl.trim();
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return '';
+    }
+    return trimmed;
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Mengembalikan kelas modifier status verifikasi sesuai status aktual.
  *
@@ -55,16 +87,21 @@ function getVerificationBadgeModifier(status) {
  * @returns {string}
  */
 export function renderApa7ReferenceHtml(ref) {
+  if (!ref || typeof ref !== 'object') {
+    return '';
+  }
+
   if (ref.type === 'book') {
-    return `${ref.authors} (${ref.year}). <em>${ref.title}</em>. ${ref.publication}.`;
+    return `${escapeHtmlTags(ref.authors)} (${escapeHtmlTags(ref.year)}). <em>${escapeHtmlTags(ref.title)}</em>. ${escapeHtmlTags(ref.publication)}.`;
   }
 
   const locator = ref.pageRange || ref.articleNumber || '';
-  const doiLinkMarkup = ref.doiUrl
-    ? ` <a class="apa7-doi-link" href="${ref.doiUrl}" target="_blank" rel="noopener noreferrer">${ref.doiUrl}${EXTERNAL_LINK_ICON}<span class="sr-only"> ${t('common.externalLinkSrOnly')}</span></a>`
+  const safeDoiUrl = sanitizeExternalUrl(ref.doiUrl);
+  const doiLinkMarkup = safeDoiUrl
+    ? ` <a class="apa7-doi-link" href="${escapeHtml(safeDoiUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(safeDoiUrl)}${EXTERNAL_LINK_ICON}<span class="sr-only"> ${escapeHtmlTags(t('common.externalLinkSrOnly'))}</span></a>`
     : '';
 
-  return `${ref.authors} (${ref.year}). ${ref.title}. <em>${ref.publication}</em>, <em>${ref.volume}</em>(${ref.issue}), ${locator}.${doiLinkMarkup}`;
+  return `${escapeHtmlTags(ref.authors)} (${escapeHtmlTags(ref.year)}). ${escapeHtmlTags(ref.title)}. <em>${escapeHtmlTags(ref.publication)}</em>, <em>${escapeHtmlTags(ref.volume)}</em>(${escapeHtmlTags(ref.issue)}), ${escapeHtmlTags(locator)}.${doiLinkMarkup}`;
 }
 
 /**
@@ -86,45 +123,53 @@ function renderSupportServiceCard(service) {
     ? localizedService.organization || service.organization
     : null;
   const organizationMarkup = organizationText
-    ? `<p class="support-card__org"><strong>${t('resources.support.cardLabels.organization')}</strong> ${organizationText}</p>`
+    ? `<p class="support-card__org"><strong>${escapeHtmlTags(t('resources.support.cardLabels.organization'))}</strong> ${escapeHtmlTags(organizationText)}</p>`
     : '';
 
   const contactText = service.contactText
     ? localizedService.contactText || service.contactText
     : null;
   const contactMarkup = contactText
-    ? `<p class="support-card__contact"><strong>${t('resources.support.cardLabels.contact')}</strong> <span>${contactText}</span></p>`
+    ? `<p class="support-card__contact"><strong>${escapeHtmlTags(t('resources.support.cardLabels.contact'))}</strong> <span>${escapeHtmlTags(contactText)}</span></p>`
     : '';
 
   const localizedLinkLabels = Array.isArray(localizedService.linkLabels)
     ? localizedService.linkLabels
     : [];
 
+  const safeUrlEntries = Array.isArray(service.urls)
+    ? service.urls
+        .map((entry, index) => ({
+          url: sanitizeExternalUrl(entry && entry.url),
+          label: localizedLinkLabels[index] || (entry && entry.label) || '',
+        }))
+        .filter((entry) => entry.url !== '')
+    : [];
+
   const linksMarkup =
-    Array.isArray(service.urls) && service.urls.length > 0
+    safeUrlEntries.length > 0
       ? `
         <div class="support-card__links">
-          <p class="support-card__links-label">${t('resources.support.cardLabels.officialLinks')}</p>
+          <p class="support-card__links-label">${escapeHtmlTags(t('resources.support.cardLabels.officialLinks'))}</p>
           <ul class="external-link-list">
-            ${service.urls
-              .map((entry, index) => {
-                const linkLabel = localizedLinkLabels[index] || entry.label;
-                return `
+            ${safeUrlEntries
+              .map(
+                (entry) => `
                   <li class="external-link-list__item">
                     <a
                       class="external-link"
-                      href="${entry.url}"
+                      href="${escapeHtml(entry.url)}"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      <span class="external-link__label">${linkLabel}</span>
+                      <span class="external-link__label">${escapeHtmlTags(entry.label)}</span>
                       ${EXTERNAL_LINK_ICON}
-                      <span class="sr-only">${t('common.externalLinkSrOnly')}</span>
+                      <span class="sr-only">${escapeHtmlTags(t('common.externalLinkSrOnly'))}</span>
                     </a>
-                    <span class="external-link__url">${entry.url}</span>
+                    <span class="external-link__url">${escapeHtml(entry.url)}</span>
                   </li>
-                `;
-              })
+                `,
+              )
               .join('')}
           </ul>
         </div>
@@ -134,31 +179,32 @@ function renderSupportServiceCard(service) {
   const descriptionText = localizedService.description || service.description;
   const coverageText = localizedService.coverageNote || service.coverageNote;
   const verificationNoteText = localizedService.verificationNote || service.verificationNote;
+  const safeServiceId = escapeHtml(service.id);
 
   return `
     <article
       class="support-card"
-      data-service-id="${service.id}"
-      aria-labelledby="service-heading-${service.id}"
+      data-service-id="${safeServiceId}"
+      aria-labelledby="service-heading-${safeServiceId}"
     >
       <div class="support-card__top">
-        <span class="support-card__category">${categoryLabel}</span>
+        <span class="support-card__category">${escapeHtmlTags(categoryLabel)}</span>
         <span class="verification-badge verification-badge--${badgeModifier}">
-          ${statusLabel}
+          ${escapeHtmlTags(statusLabel)}
         </span>
       </div>
 
-      <h4 id="service-heading-${service.id}" class="support-card__title">${service.name}</h4>
+      <h4 id="service-heading-${safeServiceId}" class="support-card__title">${escapeHtmlTags(service.name)}</h4>
       ${organizationMarkup}
-      <p class="support-card__desc">${descriptionText}</p>
+      <p class="support-card__desc">${escapeHtmlTags(descriptionText)}</p>
       ${contactMarkup}
       ${linksMarkup}
 
       <p class="support-card__coverage">
-        <strong>${t('resources.support.cardLabels.coverage')}</strong> ${coverageText}
+        <strong>${escapeHtmlTags(t('resources.support.cardLabels.coverage'))}</strong> ${escapeHtmlTags(coverageText)}
       </p>
       <p class="support-card__verification-meta">
-        ${t('resources.support.cardLabels.checkedOn', { date: verificationDateLabel })} ${verificationNoteText}
+        ${escapeHtmlTags(t('resources.support.cardLabels.checkedOn', { date: verificationDateLabel }))} ${escapeHtmlTags(verificationNoteText)}
       </p>
     </article>
   `;
@@ -201,6 +247,11 @@ export function ResourcesView({
       : reflectionProgress && reflectionProgress.zoneLabel
         ? reflectionProgress.zoneLabel
         : null;
+  const safeAnsweredCount = hasSavedProgress ? Number(reflectionProgress.answeredCount) : 0;
+  const safeTotalItems =
+    hasSavedProgress && Number.isFinite(reflectionProgress.totalItems)
+      ? Number(reflectionProgress.totalItems)
+      : 0;
 
   const stateNoticeMarkup = hasSavedProgress
     ? `
@@ -208,16 +259,20 @@ export function ResourcesView({
         <p class="resources-state-notice__text">
           ${
             reflectionProgress.isComplete && resolvedZoneLabel
-              ? `${t('resources.stateNotice.completeBefore', {
-                  answered: reflectionProgress.answeredCount,
-                  total: reflectionProgress.totalItems,
-                })}<strong>${resolvedZoneLabel}</strong>${t('resources.stateNotice.completeAfter')}`
-              : t('resources.stateNotice.partial', {
-                  answered: reflectionProgress.answeredCount,
-                  total: reflectionProgress.totalItems,
-                })
+              ? `${escapeHtmlTags(
+                  t('resources.stateNotice.completeBefore', {
+                    answered: safeAnsweredCount,
+                    total: safeTotalItems,
+                  }),
+                )}<strong>${escapeHtml(resolvedZoneLabel)}</strong>${escapeHtmlTags(t('resources.stateNotice.completeAfter'))}`
+              : escapeHtmlTags(
+                  t('resources.stateNotice.partial', {
+                    answered: safeAnsweredCount,
+                    total: safeTotalItems,
+                  }),
+                )
           }
-          ${t('resources.stateNotice.actionBefore')}<strong>${t('common.actions.backToReflection')}</strong>${t('resources.stateNotice.actionAfter')}
+          ${escapeHtmlTags(t('resources.stateNotice.actionBefore'))}<strong>${escapeHtmlTags(t('common.actions.backToReflection'))}</strong>${escapeHtmlTags(t('resources.stateNotice.actionAfter'))}
         </p>
       </div>
     `
@@ -230,33 +285,34 @@ export function ResourcesView({
     const localizedRef = dict.resources.bibliography.entries[ref.id] || {};
     const topicText = localizedRef.topicCategory || ref.topicCategory;
     const verificationNoteText = localizedRef.verificationNote || ref.verificationNote;
+    const safeRefId = escapeHtml(ref.id);
 
     const noDoiNote =
       ref.doiUrl === null
-        ? `<span class="apa7-meta-tag">${t('resources.bibliography.noDoiTag')}</span>`
+        ? `<span class="apa7-meta-tag">${escapeHtmlTags(t('resources.bibliography.noDoiTag'))}</span>`
         : '';
 
     return `
       <li
-        id="ref-${ref.id}"
+        id="ref-${safeRefId}"
         class="apa7-item ${isHighlighted ? 'is-highlighted' : ''}"
-        data-ref-id="${ref.id}"
+        data-ref-id="${safeRefId}"
         tabindex="-1"
       >
         <p class="apa7-item__entry">${renderApa7ReferenceHtml(ref)}</p>
         <div class="apa7-item__meta">
           <span class="apa7-meta-tag">
-            ${t('resources.bibliography.inlineCitationTag', { citation: ref.inlineCitation })}
+            ${escapeHtmlTags(t('resources.bibliography.inlineCitationTag', { citation: ref.inlineCitation }))}
           </span>
           <span class="apa7-meta-tag">
-            ${t('resources.bibliography.topicTag', { topic: topicText })}
+            ${escapeHtmlTags(t('resources.bibliography.topicTag', { topic: topicText }))}
           </span>
           ${noDoiNote}
           <span class="verification-badge verification-badge--${badgeModifier}">
-            ${statusLabel} &middot; ${verificationDateLabel}
+            ${escapeHtmlTags(statusLabel)} &middot; ${escapeHtmlTags(verificationDateLabel)}
           </span>
         </div>
-        <p class="apa7-item__note">${verificationNoteText}</p>
+        <p class="apa7-item__note">${escapeHtmlTags(verificationNoteText)}</p>
       </li>
     `;
   }).join('');
