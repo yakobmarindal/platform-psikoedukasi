@@ -2,23 +2,70 @@ import './styles/main.css';
 import { HomeView } from './components/HomeView.js';
 import { PreviewZoneCard, PsychoeducationSection } from './components/PsychoeducationSection.js';
 import { ReflectionView, ScoreSummaryCard } from './components/ReflectionView.js';
+import { ResourcesView } from './components/ResourcesView.js';
+import { REFLECTION_ITEMS } from './data/reflectionItems.js';
 import { getPsychoeducationRecommendation, getZoneCardById } from './logic/recommendation.js';
 import { calculateReflectionScore } from './logic/scoring.js';
 
 const appRoot = document.querySelector('#app');
 
+const VIEW_LABELS = Object.freeze({
+  home: 'Beranda',
+  reflection: 'Refleksi Mandiri',
+  resources: 'Rujukan Ilmiah dan Layanan Bantuan',
+});
+
 /**
- * State aplikasi hanya disimpan di memori selama halaman berjalan
- * (tanpa localStorage, sessionStorage, atau pengiriman ke server).
- * State peninjauan zona lain (previewZoneId) dipisahkan dari hasil refleksi asli.
+ * State aplikasi hanya disimpan di memori sesi browser selama halaman berjalan
+ * (tanpa localStorage, sessionStorage, database, atau pengiriman ke server).
+ *
+ * Pemisahan state:
+ * 1. appState.navigation — tampilan aktif, tampilan asal, dan target sorotan referensi.
+ * 2. appState.reflection — jawaban 9 butir, progres, kelengkapan, hasil skor, zona,
+ *    rekomendasi psikoedukasi, dan pratinjau zona lain.
  */
 const appState = {
-  currentView: 'home',
-  answers: {},
-  lastResult: null,
-  lastRecommendation: null,
-  previewZoneId: null,
+  navigation: {
+    currentView: 'home',
+    previousView: null,
+    highlightRefId: null,
+  },
+  reflection: {
+    answers: {},
+    answeredCount: 0,
+    totalItems: REFLECTION_ITEMS.length,
+    isComplete: false,
+    result: null,
+    zone: null,
+    recommendation: null,
+    previewZoneId: null,
+  },
 };
+
+function ensureViewAnnouncer() {
+  let announcer = document.querySelector('#view-announcer');
+  if (!announcer && document.body) {
+    announcer = document.createElement('div');
+    announcer.id = 'view-announcer';
+    announcer.className = 'sr-only';
+    announcer.setAttribute('role', 'status');
+    announcer.setAttribute('aria-live', 'polite');
+    announcer.setAttribute('aria-atomic', 'true');
+    document.body.appendChild(announcer);
+  }
+  return announcer;
+}
+
+function announceViewChange(message) {
+  const announcer = ensureViewAnnouncer();
+  if (!announcer) {
+    return;
+  }
+  announcer.textContent = '';
+  window.setTimeout(() => {
+    announcer.textContent = message;
+  }, 30);
+}
 
 function prefersReducedMotion() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31,18 +78,79 @@ function focusElementSafely(element) {
   element.focus({ preventScroll: true });
 }
 
-function renderHome({ focusHeading = false } = {}) {
+function syncReflectionProgressFromAnswers() {
+  const status = calculateReflectionScore(appState.reflection.answers);
+  appState.reflection.answeredCount = status.answeredCount;
+  appState.reflection.totalItems = status.totalItems;
+  if (!status.isComplete) {
+    appState.reflection.isComplete = false;
+  }
+  return status;
+}
+
+function updateNavigationHistory(nextView) {
+  if (appState.navigation.currentView !== nextView) {
+    appState.navigation.previousView = appState.navigation.currentView;
+  }
+  appState.navigation.currentView = nextView;
+}
+
+function navigateTo(view, options = {}) {
+  if (view === 'home') {
+    renderHome({ focusHeading: options.focusHeading !== false, announce: true });
+    return;
+  }
+  if (view === 'reflection') {
+    renderReflection({ focusHeading: options.focusHeading !== false, announce: true });
+    return;
+  }
+  if (view === 'resources') {
+    renderResources({
+      focusHeading: options.focusHeading !== false,
+      targetRefId: options.targetRefId || null,
+      announce: true,
+    });
+  }
+}
+
+function bindPrimaryNavigation() {
   if (!appRoot) {
     return;
   }
 
-  appState.currentView = 'home';
+  appRoot.querySelectorAll('[data-nav-view]').forEach((navButton) => {
+    navButton.addEventListener('click', () => {
+      const targetView = navButton.dataset.navView;
+      if (!targetView || targetView === appState.navigation.currentView) {
+        return;
+      }
+      navigateTo(targetView, { focusHeading: true });
+    });
+  });
+}
+
+function renderHome({ focusHeading = false, announce = false } = {}) {
+  if (!appRoot) {
+    return;
+  }
+
+  updateNavigationHistory('home');
+  appState.navigation.highlightRefId = null;
   appRoot.innerHTML = HomeView();
+
+  bindPrimaryNavigation();
 
   const startButton = appRoot.querySelector('#start-reflection-btn');
   if (startButton) {
     startButton.addEventListener('click', () => {
-      renderReflection({ focusHeading: true });
+      navigateTo('reflection', { focusHeading: true });
+    });
+  }
+
+  const openResourcesBtn = appRoot.querySelector('#open-resources-btn');
+  if (openResourcesBtn) {
+    openResourcesBtn.addEventListener('click', () => {
+      navigateTo('resources', { focusHeading: true });
     });
   }
 
@@ -50,20 +158,89 @@ function renderHome({ focusHeading = false } = {}) {
     window.scrollTo({ top: 0, behavior: 'auto' });
     focusElementSafely(appRoot.querySelector('#platform-title'));
   }
+
+  if (announce) {
+    announceViewChange(`Menampilkan halaman ${VIEW_LABELS.home}.`);
+  }
 }
 
-function renderReflection({ focusHeading = false } = {}) {
+function renderResources({ focusHeading = false, targetRefId = null, announce = false } = {}) {
   if (!appRoot) {
     return;
   }
 
-  appState.currentView = 'reflection';
-  appRoot.innerHTML = ReflectionView({
-    answers: appState.answers,
-    result: appState.lastResult,
-    recommendation: appState.lastRecommendation,
-    previewZoneId: appState.previewZoneId,
+  updateNavigationHistory('resources');
+  appState.navigation.highlightRefId = targetRefId || null;
+
+  appRoot.innerHTML = ResourcesView({
+    highlightRefId: targetRefId,
+    reflectionProgress: {
+      answeredCount: appState.reflection.answeredCount,
+      totalItems: appState.reflection.totalItems,
+      isComplete: appState.reflection.isComplete,
+      zoneLabel: appState.reflection.zone ? appState.reflection.zone.label : null,
+    },
   });
+
+  bindPrimaryNavigation();
+
+  const backHomeBtn = appRoot.querySelector('#resources-back-home-btn');
+  if (backHomeBtn) {
+    backHomeBtn.addEventListener('click', () => {
+      navigateTo('home', { focusHeading: true });
+    });
+  }
+
+  const backReflectionBtn = appRoot.querySelector('#resources-back-reflection-btn');
+  if (backReflectionBtn) {
+    backReflectionBtn.addEventListener('click', () => {
+      navigateTo('reflection', { focusHeading: true });
+    });
+  }
+
+  if (targetRefId) {
+    const targetRefElement = appRoot.querySelector(`#ref-${targetRefId}`);
+    if (targetRefElement) {
+      targetRefElement.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'center',
+      });
+      focusElementSafely(targetRefElement);
+      if (announce) {
+        announceViewChange(
+          `Menampilkan halaman ${VIEW_LABELS.resources} pada entri referensi yang dipilih.`,
+        );
+      }
+      return;
+    }
+  }
+
+  if (focusHeading) {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    focusElementSafely(appRoot.querySelector('#resources-title'));
+  }
+
+  if (announce) {
+    announceViewChange(`Menampilkan halaman ${VIEW_LABELS.resources}.`);
+  }
+}
+
+function renderReflection({ focusHeading = false, announce = false } = {}) {
+  if (!appRoot) {
+    return;
+  }
+
+  updateNavigationHistory('reflection');
+  appState.navigation.highlightRefId = null;
+
+  appRoot.innerHTML = ReflectionView({
+    answers: appState.reflection.answers,
+    result: appState.reflection.result,
+    recommendation: appState.reflection.recommendation,
+    previewZoneId: appState.reflection.previewZoneId,
+  });
+
+  bindPrimaryNavigation();
 
   const form = appRoot.querySelector('#reflection-form');
   const progressText = appRoot.querySelector('#progress-text');
@@ -73,9 +250,10 @@ function renderReflection({ focusHeading = false } = {}) {
   const summarySlot = appRoot.querySelector('#reflection-summary-slot');
   const psychoeducationSlot = appRoot.querySelector('#psychoeducation-slot');
   const backHomeBtn = appRoot.querySelector('#back-home-btn');
+  const reflectionResourcesBtn = appRoot.querySelector('#reflection-resources-btn');
 
   function updateProgressUI() {
-    const status = calculateReflectionScore(appState.answers);
+    const status = syncReflectionProgressFromAnswers();
     const labelText = `${status.answeredCount} dari ${status.totalItems} butir terjawab`;
     const widthPercent = Math.round((status.answeredCount / status.totalItems) * 100);
 
@@ -153,7 +331,7 @@ function renderReflection({ focusHeading = false } = {}) {
     const summaryHomeBtn = summarySlot.querySelector('#summary-home-btn');
     if (summaryHomeBtn) {
       summaryHomeBtn.addEventListener('click', () => {
-        renderHome({ focusHeading: true });
+        navigateTo('home', { focusHeading: true });
       });
     }
   }
@@ -163,19 +341,19 @@ function renderReflection({ focusHeading = false } = {}) {
       return;
     }
 
-    const recommendation = appState.lastRecommendation;
+    const recommendation = appState.reflection.recommendation;
     if (!recommendation || !recommendation.isAvailable || !recommendation.primaryZone) {
       return;
     }
 
     const primaryZone = recommendation.primaryZone;
     const previewCard =
-      appState.previewZoneId && appState.previewZoneId !== primaryZone.id
-        ? getZoneCardById(appState.previewZoneId)
+      appState.reflection.previewZoneId && appState.reflection.previewZoneId !== primaryZone.id
+        ? getZoneCardById(appState.reflection.previewZoneId)
         : null;
 
     if (!previewCard) {
-      appState.previewZoneId = null;
+      appState.reflection.previewZoneId = null;
     }
 
     const previewPanel = psychoeducationSlot.querySelector('#other-zones-preview-panel');
@@ -200,7 +378,7 @@ function renderReflection({ focusHeading = false } = {}) {
       const closeBtn = previewPanel.querySelector('#close-preview-zone-btn');
       if (closeBtn) {
         closeBtn.addEventListener('click', () => {
-          appState.previewZoneId = null;
+          appState.reflection.previewZoneId = null;
           updateOtherZonePreviewUI({ returnFocusToPrimary: true });
         });
       }
@@ -246,7 +424,7 @@ function renderReflection({ focusHeading = false } = {}) {
     previewButtons.forEach((button) => {
       button.addEventListener('click', () => {
         const targetZoneId = button.dataset.zoneId;
-        const recommendation = appState.lastRecommendation;
+        const recommendation = appState.reflection.recommendation;
         if (
           !targetZoneId ||
           !recommendation ||
@@ -257,8 +435,8 @@ function renderReflection({ focusHeading = false } = {}) {
           return;
         }
 
-        const isClosingCurrent = appState.previewZoneId === targetZoneId;
-        appState.previewZoneId = isClosingCurrent ? null : targetZoneId;
+        const isClosingCurrent = appState.reflection.previewZoneId === targetZoneId;
+        appState.reflection.previewZoneId = isClosingCurrent ? null : targetZoneId;
         updateOtherZonePreviewUI({ focusPreview: !isClosingCurrent });
       });
     });
@@ -266,16 +444,18 @@ function renderReflection({ focusHeading = false } = {}) {
     const closeBtn = psychoeducationSlot.querySelector('#close-preview-zone-btn');
     if (closeBtn) {
       closeBtn.addEventListener('click', () => {
-        appState.previewZoneId = null;
+        appState.reflection.previewZoneId = null;
         updateOtherZonePreviewUI({ returnFocusToPrimary: true });
       });
     }
   }
 
   function clearResultsUI() {
-    appState.lastResult = null;
-    appState.lastRecommendation = null;
-    appState.previewZoneId = null;
+    appState.reflection.isComplete = false;
+    appState.reflection.result = null;
+    appState.reflection.zone = null;
+    appState.reflection.recommendation = null;
+    appState.reflection.previewZoneId = null;
 
     if (summarySlot) {
       summarySlot.innerHTML = '';
@@ -286,7 +466,8 @@ function renderReflection({ focusHeading = false } = {}) {
   }
 
   function handleResetReflection() {
-    appState.answers = {};
+    appState.reflection.answers = {};
+    appState.reflection.answeredCount = 0;
     clearResultsUI();
 
     if (form) {
@@ -312,7 +493,35 @@ function renderReflection({ focusHeading = false } = {}) {
 
   if (backHomeBtn) {
     backHomeBtn.addEventListener('click', () => {
-      renderHome({ focusHeading: true });
+      navigateTo('home', { focusHeading: true });
+    });
+  }
+
+  if (reflectionResourcesBtn) {
+    reflectionResourcesBtn.addEventListener('click', () => {
+      navigateTo('resources', { focusHeading: true });
+    });
+  }
+
+  if (psychoeducationSlot) {
+    psychoeducationSlot.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) {
+        return;
+      }
+
+      const referenceLink = target.closest('[data-action="open-reference"]');
+      if (referenceLink) {
+        event.preventDefault();
+        const refId = referenceLink.dataset.refId;
+        navigateTo('resources', { focusHeading: false, targetRefId: refId || null });
+        return;
+      }
+
+      const resourcesButton = target.closest('[data-action="go-resources"]');
+      if (resourcesButton) {
+        navigateTo('resources', { focusHeading: true });
+      }
     });
   }
 
@@ -326,7 +535,7 @@ function renderReflection({ focusHeading = false } = {}) {
       const itemId = target.name;
       // Konversi nilai HTML ke angka dilakukan di batas antarmuka sebelum dikirim ke fungsi scoring
       const numericValue = Number(target.value);
-      appState.answers[itemId] = numericValue;
+      appState.reflection.answers[itemId] = numericValue;
 
       const card = target.closest('.question-card');
       if (card) {
@@ -339,7 +548,7 @@ function renderReflection({ focusHeading = false } = {}) {
       setItemErrorState(itemId, false);
 
       // Bersihkan ringkasan dan rekomendasi lama bila pengguna mengubah jawaban agar tidak usang
-      if (appState.lastResult !== null || appState.lastRecommendation !== null) {
+      if (appState.reflection.result !== null || appState.reflection.recommendation !== null) {
         clearResultsUI();
       }
 
@@ -358,10 +567,11 @@ function renderReflection({ focusHeading = false } = {}) {
     form.addEventListener('submit', (event) => {
       event.preventDefault();
 
-      const result = calculateReflectionScore(appState.answers);
+      const result = calculateReflectionScore(appState.reflection.answers);
 
       if (!result.isComplete) {
         clearResultsUI();
+        syncReflectionProgressFromAnswers();
 
         const incompleteIds = [...result.missingItemIds, ...result.invalidItemIds];
         clearAllItemErrors();
@@ -392,9 +602,13 @@ function renderReflection({ focusHeading = false } = {}) {
       clearAllItemErrors();
       clearValidationNotice();
       const recommendation = getPsychoeducationRecommendation(result);
-      appState.lastResult = result;
-      appState.lastRecommendation = recommendation;
-      appState.previewZoneId = null;
+      appState.reflection.answeredCount = result.answeredCount;
+      appState.reflection.totalItems = result.totalItems;
+      appState.reflection.isComplete = true;
+      appState.reflection.result = result;
+      appState.reflection.zone = result.zone;
+      appState.reflection.recommendation = recommendation;
+      appState.reflection.previewZoneId = null;
 
       if (summarySlot) {
         summarySlot.innerHTML = ScoreSummaryCard(result);
@@ -430,6 +644,11 @@ function renderReflection({ focusHeading = false } = {}) {
     window.scrollTo({ top: 0, behavior: 'auto' });
     focusElementSafely(appRoot.querySelector('#reflection-title'));
   }
+
+  if (announce) {
+    announceViewChange(`Menampilkan halaman ${VIEW_LABELS.reflection}.`);
+  }
 }
 
+ensureViewAnnouncer();
 renderHome();

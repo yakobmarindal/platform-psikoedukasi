@@ -236,7 +236,22 @@ export function ReflectionView({
             </div>
           </div>
 
-          <span class="header-badge">Refleksi Mandiri</span>
+          <nav class="site-nav" aria-label="Navigasi utama">
+            <button type="button" class="site-nav__btn" data-nav-view="home">
+              Beranda
+            </button>
+            <button
+              type="button"
+              class="site-nav__btn is-active"
+              data-nav-view="reflection"
+              aria-current="page"
+            >
+              Refleksi Mandiri
+            </button>
+            <button type="button" class="site-nav__btn" data-nav-view="resources">
+              Rujukan &amp; Bantuan
+            </button>
+          </nav>
         </div>
       </header>
 
@@ -262,6 +277,15 @@ export function ReflectionView({
                 />
               </svg>
               <span>Kembali ke Beranda</span>
+            </button>
+
+            <button
+              type="button"
+              id="reflection-resources-btn"
+              class="btn-ghost"
+              data-action="go-resources"
+            >
+              <span>Rujukan &amp; Bantuan</span>
             </button>
           </nav>
 

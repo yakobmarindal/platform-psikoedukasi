@@ -1,13 +1,99 @@
-import {
-  FEATURE_FOUR_UPCOMING_NOTE,
-  PSYCHOEDUCATION_NON_CLINICAL_NOTE,
-} from '../data/psychoeducationCards.js';
+import { PSYCHOEDUCATION_NON_CLINICAL_NOTE } from '../data/psychoeducationCards.js';
+import { resolveReferencesByIds } from '../data/references.js';
 import { getOtherZoneCards, TIE_STATUS } from '../logic/recommendation.js';
 
 /**
- * Merender daftar strategi praktis beserta langkah penerapannya.
+ * Merender sitasi inline APA 7 yang sumber teksnya berasal langsung dari
+ * properti inlineCitation pada src/data/references.js, sekaligus menautkan
+ * tiap sitasi ke entri Daftar Pustaka pada ResourcesView.
  *
- * @param {Array<{ id: string, title: string, explanation: string, practicalSteps: string[] }>} strategies
+ * @param {readonly string[] | undefined} referenceIds
+ * @returns {string}
+ */
+function renderInlineCitationMarkup(referenceIds) {
+  const refs = resolveReferencesByIds(referenceIds);
+  if (refs.length === 0) {
+    return '';
+  }
+
+  if (refs.length === 1) {
+    const ref = refs[0];
+    return `<span class="inline-citation"><a class="inline-citation__link" href="#ref-${ref.id}" data-action="open-reference" data-ref-id="${ref.id}" aria-label="Lihat rujukan ${ref.inlineCitation} di Daftar Pustaka">${ref.inlineCitation}</a></span>`;
+  }
+
+  const linkedParts = refs
+    .map((ref) => {
+      const innerLabel = ref.inlineCitation.replace(/^\(|\)$/g, '');
+      return `<a class="inline-citation__link" href="#ref-${ref.id}" data-action="open-reference" data-ref-id="${ref.id}" aria-label="Lihat rujukan ${ref.inlineCitation} di Daftar Pustaka">${innerLabel}</a>`;
+    })
+    .join('; ');
+
+  return `<span class="inline-citation">(${linkedParts})</span>`;
+}
+
+/**
+ * Menyisipkan sitasi inline APA 7 tepat di akhir kalimat klaim yang didukung
+ * (sebelum tanda titik penutup sesuai konvensi APA 7).
+ *
+ * @param {string} text
+ * @param {readonly string[] | undefined} referenceIds
+ * @returns {string}
+ */
+function formatTextWithInlineCitations(text, referenceIds) {
+  const citationMarkup = renderInlineCitationMarkup(referenceIds);
+  if (!citationMarkup) {
+    return text;
+  }
+
+  const trimmed = text.trim();
+  if (trimmed.endsWith('.')) {
+    return `${trimmed.slice(0, -1)} ${citationMarkup}.`;
+  }
+
+  return `${trimmed} ${citationMarkup}`;
+}
+
+/**
+ * Merender kotak navigasi menuju halaman Rujukan Ilmiah APA 7 & Layanan Bantuan (Fitur #4).
+ *
+ * @returns {string}
+ */
+function renderResourcesCallout() {
+  return `
+    <aside
+      id="psycho-resources-callout"
+      class="resources-callout"
+      aria-labelledby="psycho-resources-callout-heading"
+    >
+      <div class="resources-callout__body">
+        <span class="resources-callout__eyebrow">Rujukan Ilmiah &amp; Bantuan</span>
+        <h3 id="psycho-resources-callout-heading" class="resources-callout__title">
+          Telusuri Daftar Pustaka APA 7 &amp; Layanan Bantuan
+        </h3>
+        <p class="resources-callout__text">
+          Anda dapat membaca daftar lengkap enam referensi ilmiah yang mendukung materi edukasi di
+          atas, memahami Transparansi Metodologis, atau melihat kotak layanan bantuan Indonesia dan
+          direktori global. Jawaban dan hasil refleksi Anda tetap terjaga selama sesi ini.
+        </p>
+      </div>
+      <div class="resources-callout__actions">
+        <button
+          type="button"
+          id="psycho-resources-btn"
+          class="btn-secondary"
+          data-action="go-resources"
+        >
+          Buka Rujukan &amp; Bantuan
+        </button>
+      </div>
+    </aside>
+  `;
+}
+
+/**
+ * Merender daftar strategi praktis beserta langkah penerapannya dan sitasi inline APA 7.
+ *
+ * @param {Array<{ id: string, title: string, explanation: string, referenceIds?: readonly string[], practicalSteps: string[] }>} strategies
  * @param {'h4' | 'h5'} headingTag
  * @returns {string}
  */
@@ -22,7 +108,9 @@ function renderStrategiesList(strategies, headingTag = 'h4') {
                 <span class="strategy-item__index" aria-hidden="true">${index + 1}</span>
                 <${headingTag} class="strategy-item__title">${strategy.title}</${headingTag}>
               </div>
-              <p class="strategy-item__explanation">${strategy.explanation}</p>
+              <p class="strategy-item__explanation">
+                ${formatTextWithInlineCitations(strategy.explanation, strategy.referenceIds)}
+              </p>
               <div class="strategy-steps-block">
                 <p class="strategy-steps-block__label">Langkah yang dapat dicoba:</p>
                 <ul class="strategy-steps">
@@ -83,7 +171,9 @@ export function PreviewZoneCard({ previewCard = null, primaryZone = null } = {})
       </h4>
 
       <p class="psycho-zone-card__intro">${previewCard.introduction}</p>
-      <p class="psycho-zone-card__desc">${previewCard.description}</p>
+      <p class="psycho-zone-card__desc">
+        ${formatTextWithInlineCitations(previewCard.description, previewCard.referenceIds)}
+      </p>
 
       <div class="psycho-zone-card__strategies">
         <p class="psycho-subsection-label">Strategi Praktis (3 Pilihan)</p>
@@ -175,7 +265,9 @@ function renderDimensionStrategiesBlock(recommendation) {
           <h4 id="dimension-tip-heading-${pkg.dimensionId}" class="dimension-tip-card__title">
             ${pkg.title}
           </h4>
-          <p class="dimension-tip-card__intro">${pkg.introduction}</p>
+          <p class="dimension-tip-card__intro">
+            ${formatTextWithInlineCitations(pkg.introduction, pkg.referenceIds)}
+          </p>
           ${renderStrategiesList(pkg.strategies, 'h5')}
         </article>
       `;
@@ -241,9 +333,7 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
           <p class="psycho-unavailable-card__text">${fallbackMessage}</p>
         </div>
 
-        <aside id="feature-four-notice" class="feature-four-notice" aria-label="Catatan pengembangan berikutnya">
-          <p class="feature-four-notice__text">${FEATURE_FOUR_UPCOMING_NOTE}</p>
-        </aside>
+        ${renderResourcesCallout()}
       </section>
     `;
   }
@@ -308,7 +398,9 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
         </h3>
 
         <p class="psycho-zone-card__intro">${primaryZoneCard.introduction}</p>
-        <p class="psycho-zone-card__desc">${primaryZoneCard.description}</p>
+        <p class="psycho-zone-card__desc">
+          ${formatTextWithInlineCitations(primaryZoneCard.description, primaryZoneCard.referenceIds)}
+        </p>
 
         <div class="psycho-zone-card__strategies">
           <p class="psycho-subsection-label">Strategi Praktis yang Dapat Dicoba</p>
@@ -354,13 +446,7 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
         </div>
       </section>
 
-      <aside
-        id="feature-four-notice"
-        class="feature-four-notice"
-        aria-label="Informasi pengembangan berikutnya"
-      >
-        <p class="feature-four-notice__text">${FEATURE_FOUR_UPCOMING_NOTE}</p>
-      </aside>
+      ${renderResourcesCallout()}
     </section>
   `;
 }

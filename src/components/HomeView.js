@@ -35,7 +35,22 @@ export function HomeView() {
             </div>
           </div>
 
-          <span class="header-badge">Beranda</span>
+          <nav class="site-nav" aria-label="Navigasi utama">
+            <button
+              type="button"
+              class="site-nav__btn is-active"
+              data-nav-view="home"
+              aria-current="page"
+            >
+              Beranda
+            </button>
+            <button type="button" class="site-nav__btn" data-nav-view="reflection">
+              Refleksi Mandiri
+            </button>
+            <button type="button" class="site-nav__btn" data-nav-view="resources">
+              Rujukan &amp; Bantuan
+            </button>
+          </nav>
         </div>
       </header>
 
@@ -106,6 +121,14 @@ export function HomeView() {
             <div class="action-card__controls">
               <button type="button" id="start-reflection-btn" class="btn-primary">
                 Mulai Refleksi Mandiri
+              </button>
+              <button
+                type="button"
+                id="open-resources-btn"
+                class="btn-secondary"
+                data-action="go-resources"
+              >
+                Rujukan Ilmiah &amp; Layanan Bantuan
               </button>
             </div>
             <div
