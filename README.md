@@ -128,7 +128,13 @@ Berdasarkan audit kode aplikasi sisi klien (`src/`, `index.html`, dan bundel pro
 
 ---
 
+## Repository
+
+- **Repository GitHub:** https://github.com/yakobmarindal/platform-psikoedukasi
+
+---
+
 ## Lisensi dan Catatan Etis
 
-- **Lisensi:** Lisensi proyek belum ditetapkan.
+- **Lisensi:** MIT License — teks lisensi lengkap tersedia pada berkas [LICENSE](./LICENSE).
 - **Catatan Etis:** Platform ini bersifat edukatif, tidak dimaksudkan untuk diagnosis psikologis atau medis, dan bukan pengganti asesmen profesional. Apabila Anda atau orang di sekitar Anda mengalami tekanan akademik atau kondisi emosional yang berat dan berkepanjangan, silakan memanfaatkan unit konseling kampus, fasilitas kesehatan terdekat, atau layanan bantuan resmi yang tercantum pada halaman **Rujukan & Bantuan**.
