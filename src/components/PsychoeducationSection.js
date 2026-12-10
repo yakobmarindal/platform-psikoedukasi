@@ -1,6 +1,78 @@
-import { PSYCHOEDUCATION_NON_CLINICAL_NOTE } from '../data/psychoeducationCards.js';
 import { resolveReferencesByIds } from '../data/references.js';
+import { getTranslations, t } from '../i18n/i18n.js';
 import { getOtherZoneCards, TIE_STATUS } from '../logic/recommendation.js';
+
+/**
+ * Mengembalikan teks terjemahan untuk kartu zona sambil mempertahankan seluruh
+ * ID kanonis, rentang skor, dan referenceIds dari objek asli.
+ *
+ * @param {object} card
+ * @returns {object}
+ */
+function localizeZoneCard(card) {
+  const dict = getTranslations();
+  const localizedCard = dict.psychoeducation.zoneCards[card.zoneId];
+
+  if (!localizedCard) {
+    return card;
+  }
+
+  return {
+    ...card,
+    zoneLabel: t(`reflection.zones.${card.zoneId}.label`),
+    title: localizedCard.title,
+    introduction: localizedCard.introduction,
+    description: localizedCard.description,
+    closingNote: localizedCard.closingNote,
+    strategies: card.strategies.map((strategy) => {
+      const localizedStrategy = localizedCard.strategies[strategy.id];
+      if (!localizedStrategy) {
+        return strategy;
+      }
+      return {
+        ...strategy,
+        title: localizedStrategy.title,
+        explanation: localizedStrategy.explanation,
+        practicalSteps: localizedStrategy.practicalSteps,
+      };
+    }),
+  };
+}
+
+/**
+ * Mengembalikan teks terjemahan untuk paket strategi dimensi sambil mempertahankan
+ * seluruh ID kanonis dan referenceIds dari objek asli.
+ *
+ * @param {object} pkg
+ * @returns {object}
+ */
+function localizeDimensionPackage(pkg) {
+  const dict = getTranslations();
+  const localizedPkg = dict.psychoeducation.dimensionPackages[pkg.dimensionId];
+
+  if (!localizedPkg) {
+    return pkg;
+  }
+
+  return {
+    ...pkg,
+    dimensionLabel: t(`reflection.dimensions.${pkg.dimensionId}.label`),
+    title: localizedPkg.title,
+    introduction: localizedPkg.introduction,
+    strategies: pkg.strategies.map((strategy) => {
+      const localizedStrategy = localizedPkg.strategies[strategy.id];
+      if (!localizedStrategy) {
+        return strategy;
+      }
+      return {
+        ...strategy,
+        title: localizedStrategy.title,
+        explanation: localizedStrategy.explanation,
+        practicalSteps: localizedStrategy.practicalSteps,
+      };
+    }),
+  };
+}
 
 /**
  * Merender sitasi inline APA 7 yang sumber teksnya berasal langsung dari
@@ -18,13 +90,15 @@ function renderInlineCitationMarkup(referenceIds) {
 
   if (refs.length === 1) {
     const ref = refs[0];
-    return `<span class="inline-citation"><a class="inline-citation__link" href="#ref-${ref.id}" data-action="open-reference" data-ref-id="${ref.id}" aria-label="Lihat rujukan ${ref.inlineCitation} di Daftar Pustaka">${ref.inlineCitation}</a></span>`;
+    const ariaLabel = t('psychoeducation.inlineCitationAria', { citation: ref.inlineCitation });
+    return `<span class="inline-citation"><a class="inline-citation__link" href="#ref-${ref.id}" data-action="open-reference" data-ref-id="${ref.id}" aria-label="${ariaLabel}">${ref.inlineCitation}</a></span>`;
   }
 
   const linkedParts = refs
     .map((ref) => {
       const innerLabel = ref.inlineCitation.replace(/^\(|\)$/g, '');
-      return `<a class="inline-citation__link" href="#ref-${ref.id}" data-action="open-reference" data-ref-id="${ref.id}" aria-label="Lihat rujukan ${ref.inlineCitation} di Daftar Pustaka">${innerLabel}</a>`;
+      const ariaLabel = t('psychoeducation.inlineCitationAria', { citation: ref.inlineCitation });
+      return `<a class="inline-citation__link" href="#ref-${ref.id}" data-action="open-reference" data-ref-id="${ref.id}" aria-label="${ariaLabel}">${innerLabel}</a>`;
     })
     .join('; ');
 
@@ -66,14 +140,12 @@ function renderResourcesCallout() {
       aria-labelledby="psycho-resources-callout-heading"
     >
       <div class="resources-callout__body">
-        <span class="resources-callout__eyebrow">Rujukan Ilmiah &amp; Bantuan</span>
+        <span class="resources-callout__eyebrow">${t('psychoeducation.resourcesCallout.eyebrow')}</span>
         <h3 id="psycho-resources-callout-heading" class="resources-callout__title">
-          Telusuri Daftar Pustaka APA 7 &amp; Layanan Bantuan
+          ${t('psychoeducation.resourcesCallout.heading')}
         </h3>
         <p class="resources-callout__text">
-          Anda dapat membaca daftar lengkap enam referensi ilmiah yang mendukung materi edukasi di
-          atas, memahami Transparansi Metodologis, atau melihat kotak layanan bantuan Indonesia dan
-          direktori global. Jawaban dan hasil refleksi Anda tetap terjaga selama sesi ini.
+          ${t('psychoeducation.resourcesCallout.text')}
         </p>
       </div>
       <div class="resources-callout__actions">
@@ -83,7 +155,7 @@ function renderResourcesCallout() {
           class="btn-secondary"
           data-action="go-resources"
         >
-          Buka Rujukan &amp; Bantuan
+          ${t('psychoeducation.resourcesCallout.button')}
         </button>
       </div>
     </aside>
@@ -112,7 +184,7 @@ function renderStrategiesList(strategies, headingTag = 'h4') {
                 ${formatTextWithInlineCitations(strategy.explanation, strategy.referenceIds)}
               </p>
               <div class="strategy-steps-block">
-                <p class="strategy-steps-block__label">Langkah yang dapat dicoba:</p>
+                <p class="strategy-steps-block__label">${t('psychoeducation.practicalStepsLabel')}</p>
                 <ul class="strategy-steps">
                   ${strategy.practicalSteps
                     .map((step) => `<li class="strategy-steps__item">${step}</li>`)
@@ -139,48 +211,53 @@ export function PreviewZoneCard({ previewCard = null, primaryZone = null } = {})
     return '';
   }
 
+  const localizedPreview = localizeZoneCard(previewCard);
+  const primaryZoneLabel = t(`reflection.zones.${primaryZone.id}.label`);
+
   return `
     <article
       id="preview-zone-card"
-      class="psycho-zone-card psycho-zone-card--preview psycho-zone-card--${previewCard.zoneId}"
+      class="psycho-zone-card psycho-zone-card--preview psycho-zone-card--${localizedPreview.zoneId}"
       aria-labelledby="preview-zone-heading"
     >
       <div class="preview-zone-banner">
         <div class="preview-zone-banner__badges">
-          <span class="zone-status-badge zone-status-badge--preview">Bahan Bacaan Zona Lain</span>
+          <span class="zone-status-badge zone-status-badge--preview">
+            ${t('psychoeducation.otherZones.previewBadge')}
+          </span>
           <span class="zone-status-badge zone-status-badge--disclaimer">
-            Bukan Hasil Refleksi Anda
+            ${t('psychoeducation.otherZones.notYourResultBadge')}
           </span>
         </div>
         <p class="preview-zone-banner__note">
-          Hasil refleksi Anda tetap pada zona <strong>${primaryZone.label}</strong> (rentang skor
-          ${primaryZone.rangeLabel}). Kartu di bawah ini hanya ditampilkan sebagai bahan bacaan
-          edukatif tambahan.
+          ${t('psychoeducation.otherZones.previewNoteBefore')}<strong>${primaryZoneLabel}</strong>${t('psychoeducation.otherZones.previewNoteMiddle', { range: primaryZone.rangeLabel })}
         </p>
       </div>
 
       <div class="psycho-zone-card__meta">
-        <span class="psycho-zone-pill psycho-zone-pill--${previewCard.zoneId}">
-          ${previewCard.zoneLabel}
+        <span class="psycho-zone-pill psycho-zone-pill--${localizedPreview.zoneId}">
+          ${localizedPreview.zoneLabel}
         </span>
-        <span class="psycho-zone-range">Rentang skor ${previewCard.scoreRange}</span>
+        <span class="psycho-zone-range">
+          ${t('psychoeducation.scoreRange', { range: localizedPreview.scoreRange })}
+        </span>
       </div>
 
       <h4 id="preview-zone-heading" class="psycho-zone-card__title" tabindex="-1">
-        ${previewCard.title}
+        ${localizedPreview.title}
       </h4>
 
-      <p class="psycho-zone-card__intro">${previewCard.introduction}</p>
+      <p class="psycho-zone-card__intro">${localizedPreview.introduction}</p>
       <p class="psycho-zone-card__desc">
-        ${formatTextWithInlineCitations(previewCard.description, previewCard.referenceIds)}
+        ${formatTextWithInlineCitations(localizedPreview.description, localizedPreview.referenceIds)}
       </p>
 
       <div class="psycho-zone-card__strategies">
-        <p class="psycho-subsection-label">Strategi Praktis (3 Pilihan)</p>
-        ${renderStrategiesList(previewCard.strategies, 'h5')}
+        <p class="psycho-subsection-label">${t('psychoeducation.previewStrategiesLabel')}</p>
+        ${renderStrategiesList(localizedPreview.strategies, 'h5')}
       </div>
 
-      <p class="psycho-zone-card__closing">${previewCard.closingNote}</p>
+      <p class="psycho-zone-card__closing">${localizedPreview.closingNote}</p>
 
       <div class="preview-zone-card__actions">
         <button
@@ -189,7 +266,7 @@ export function PreviewZoneCard({ previewCard = null, primaryZone = null } = {})
           class="btn-secondary preview-zone-card__close-btn"
           data-action="close-preview-zone"
         >
-          Kembali ke Kartu Zona Anda
+          ${t('psychoeducation.otherZones.closeButton')}
         </button>
       </div>
     </article>
@@ -204,7 +281,7 @@ export function PreviewZoneCard({ previewCard = null, primaryZone = null } = {})
  * @returns {string}
  */
 function renderDimensionStrategiesBlock(recommendation) {
-  const { tieStatus, dominantDimensions, dominantScore, dimensionTips, message } = recommendation;
+  const { tieStatus, dominantDimensions, dominantScore, dimensionTips } = recommendation;
 
   if (tieStatus === TIE_STATUS.ALL_ZERO) {
     return `
@@ -215,38 +292,79 @@ function renderDimensionStrategiesBlock(recommendation) {
       >
         <div class="dimension-strategies__header">
           <span class="dimension-status-badge dimension-status-badge--neutral">
-            Seluruh Sub-skor Bernilai 0
+            ${t('psychoeducation.dimensionsSection.allZeroBadge')}
           </span>
           <h3 id="dimension-strategies-heading" class="dimension-strategies__title">
-            Strategi Berdasarkan Dimensi Refleksi
+            ${t('psychoeducation.dimensionsSection.heading')}
           </h3>
         </div>
         <div class="all-zero-notice" id="all-zero-notice" role="status">
-          <p class="all-zero-notice__text">${message}</p>
+          <p class="all-zero-notice__text">
+            ${t('psychoeducation.dimensionsSection.allZeroMessage')}
+          </p>
         </div>
       </section>
     `;
   }
 
-  let statusBadgeLabel = 'Dimensi Sub-skor Tertinggi';
+  let statusBadgeLabel = t('psychoeducation.dimensionsSection.fallbackBadge');
   let statusBadgeModifier = 'single';
+  let localizedSummaryMessage = recommendation.message;
 
-  if (tieStatus === TIE_STATUS.TWO_WAY_TIE) {
-    statusBadgeLabel = `Skor Seri · 2 Dimensi Tertinggi (${dominantScore} dari 9)`;
+  if (tieStatus === TIE_STATUS.TWO_WAY_TIE && dominantDimensions.length === 2) {
+    const firstLabel = t(`reflection.dimensions.${dominantDimensions[0].id}.label`);
+    const secondLabel = t(`reflection.dimensions.${dominantDimensions[1].id}.label`);
+    const maxScore = dominantDimensions[0].maxScore;
+    statusBadgeLabel = t('psychoeducation.dimensionsSection.twoWayTieBadge', {
+      score: dominantScore,
+      max: maxScore,
+    });
     statusBadgeModifier = 'tie';
+    localizedSummaryMessage = t('psychoeducation.dimensionsSection.twoWayTieMessage', {
+      score: dominantScore,
+      max: maxScore,
+      first: firstLabel,
+      second: secondLabel,
+    });
   } else if (tieStatus === TIE_STATUS.THREE_WAY_TIE) {
-    statusBadgeLabel = `Skor Seri · 3 Dimensi Setara (${dominantScore} dari 9)`;
+    const maxScore = dominantDimensions[0] ? dominantDimensions[0].maxScore : 9;
+    statusBadgeLabel = t('psychoeducation.dimensionsSection.threeWayTieBadge', {
+      score: dominantScore,
+      max: maxScore,
+    });
     statusBadgeModifier = 'tie';
+    localizedSummaryMessage = t('psychoeducation.dimensionsSection.threeWayTieMessage', {
+      score: dominantScore,
+      max: maxScore,
+    });
   } else if (dominantDimensions.length === 1) {
-    statusBadgeLabel = `Sub-skor Tertinggi · ${dominantDimensions[0].label} (${dominantScore} dari 9)`;
+    const topDim = dominantDimensions[0];
+    const topDimLabel = t(`reflection.dimensions.${topDim.id}.label`);
+    statusBadgeLabel = t('psychoeducation.dimensionsSection.singleBadge', {
+      dimension: topDimLabel,
+      score: dominantScore,
+      max: topDim.maxScore,
+    });
+    localizedSummaryMessage = t('psychoeducation.dimensionsSection.singleMessage', {
+      dimension: topDimLabel,
+      score: dominantScore,
+      max: topDim.maxScore,
+    });
   }
 
   const scoreByDimensionId = new Map(
-    dominantDimensions.map((dim) => [dim.id, `${dim.score} dari ${dim.maxScore}`]),
+    dominantDimensions.map((dim) => [
+      dim.id,
+      t('psychoeducation.dimensionsSection.subScoreTag', {
+        score: dim.score,
+        max: dim.maxScore,
+      }),
+    ]),
   );
 
   const packagesMarkup = dimensionTips
-    .map((pkg) => {
+    .map((rawPkg) => {
+      const pkg = localizeDimensionPackage(rawPkg);
       const scoreText = scoreByDimensionId.get(pkg.dimensionId) || '';
       return `
         <article
@@ -256,11 +374,7 @@ function renderDimensionStrategiesBlock(recommendation) {
         >
           <div class="dimension-tip-card__header">
             <span class="dimension-tip-card__tag">${pkg.dimensionLabel}</span>
-            ${
-              scoreText
-                ? `<span class="dimension-tip-card__score">Sub-skor ${scoreText}</span>`
-                : ''
-            }
+            ${scoreText ? `<span class="dimension-tip-card__score">${scoreText}</span>` : ''}
           </div>
           <h4 id="dimension-tip-heading-${pkg.dimensionId}" class="dimension-tip-card__title">
             ${pkg.title}
@@ -285,10 +399,10 @@ function renderDimensionStrategiesBlock(recommendation) {
           ${statusBadgeLabel}
         </span>
         <h3 id="dimension-strategies-heading" class="dimension-strategies__title">
-          Strategi Berdasarkan Dimensi Refleksi
+          ${t('psychoeducation.dimensionsSection.heading')}
         </h3>
         <p class="dimension-strategies__message" id="dimension-strategies-message">
-          ${message}
+          ${localizedSummaryMessage}
         </p>
       </div>
 
@@ -314,10 +428,13 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
   }
 
   if (!recommendation.isAvailable || !recommendation.primaryZoneCard || !recommendation.primaryZone) {
-    const fallbackMessage =
-      typeof recommendation.message === 'string' && recommendation.message.trim().length > 0
-        ? recommendation.message
-        : 'Rekomendasi psikoedukasi belum tersedia untuk hasil refleksi ini.';
+    const dict = getTranslations();
+    const reasonMessages = dict.psychoeducation.unavailable.reasons;
+    const localizedReason =
+      recommendation.reasonCode &&
+      Object.prototype.hasOwnProperty.call(reasonMessages, recommendation.reasonCode)
+        ? reasonMessages[recommendation.reasonCode]
+        : t('psychoeducation.unavailable.defaultMessage');
 
     return `
       <section
@@ -326,11 +443,11 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
         aria-labelledby="psycho-unavailable-heading"
       >
         <div class="psycho-unavailable-card" role="status">
-          <span class="summary-card__eyebrow">Psikoedukasi &amp; Strategi Coping</span>
+          <span class="summary-card__eyebrow">${t('psychoeducation.unavailable.eyebrow')}</span>
           <h2 id="psycho-unavailable-heading" class="psycho-section__title">
-            Rekomendasi Psikoedukasi Belum Tersedia
+            ${t('psychoeducation.unavailable.heading')}
           </h2>
-          <p class="psycho-unavailable-card__text">${fallbackMessage}</p>
+          <p class="psycho-unavailable-card__text">${localizedReason}</p>
         </div>
 
         ${renderResourcesCallout()}
@@ -339,13 +456,21 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
   }
 
   const { primaryZone, primaryZoneCard } = recommendation;
+  const localizedPrimaryCard = localizeZoneCard(primaryZoneCard);
+  const primaryZoneLabel = t(`reflection.zones.${primaryZone.id}.label`);
   const otherZoneCards = getOtherZoneCards(primaryZone.id);
   const activePreviewCard =
     otherZoneCards.find((card) => card.zoneId === previewZoneId) || null;
 
   const otherZoneButtonsMarkup = otherZoneCards
     .map((card) => {
+      const localizedOther = localizeZoneCard(card);
       const isSelected = Boolean(activePreviewCard && activePreviewCard.zoneId === card.zoneId);
+      const metaText = t(
+        isSelected ? 'psychoeducation.otherZones.metaOpen' : 'psychoeducation.otherZones.metaClosed',
+        { range: card.scoreRange },
+      );
+
       return `
         <button
           type="button"
@@ -355,9 +480,9 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
           aria-pressed="${isSelected ? 'true' : 'false'}"
           aria-controls="other-zones-preview-panel"
         >
-          <span class="zone-preview-btn__title">${card.zoneLabel}</span>
+          <span class="zone-preview-btn__title">${localizedOther.zoneLabel}</span>
           <span class="zone-preview-btn__meta">
-            Skor ${card.scoreRange} &middot; ${isSelected ? 'Sedang Dibuka' : 'Buka Bahan Bacaan'}
+            ${metaText}
           </span>
         </button>
       `;
@@ -371,43 +496,47 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
       aria-labelledby="psychoeducation-heading"
     >
       <div class="psycho-section__header">
-        <span class="hero-card__eyebrow">Materi Edukatif &middot; Non-Klinis</span>
+        <span class="hero-card__eyebrow">${t('psychoeducation.eyebrow')}</span>
         <h2 id="psychoeducation-heading" class="psycho-section__title">
-          Psikoedukasi &amp; Strategi Coping
+          ${t('psychoeducation.heading')}
         </h2>
-        <p class="psycho-section__disclaimer">${PSYCHOEDUCATION_NON_CLINICAL_NOTE}</p>
+        <p class="psycho-section__disclaimer">${t('psychoeducation.nonClinicalNote')}</p>
       </div>
 
       <article
         id="primary-zone-card"
-        class="psycho-zone-card psycho-zone-card--primary psycho-zone-card--${primaryZoneCard.zoneId}"
+        class="psycho-zone-card psycho-zone-card--primary psycho-zone-card--${localizedPrimaryCard.zoneId}"
         aria-labelledby="primary-zone-card-heading"
       >
         <div class="psycho-zone-card__top-row">
-          <span class="zone-status-badge zone-status-badge--primary">Zona Anda</span>
+          <span class="zone-status-badge zone-status-badge--primary">
+            ${t('psychoeducation.primaryZoneBadge')}
+          </span>
           <div class="psycho-zone-card__meta">
-            <span class="psycho-zone-pill psycho-zone-pill--${primaryZoneCard.zoneId}">
-              ${primaryZoneCard.zoneLabel}
+            <span class="psycho-zone-pill psycho-zone-pill--${localizedPrimaryCard.zoneId}">
+              ${localizedPrimaryCard.zoneLabel}
             </span>
-            <span class="psycho-zone-range">Rentang skor ${primaryZoneCard.scoreRange}</span>
+            <span class="psycho-zone-range">
+              ${t('psychoeducation.scoreRange', { range: localizedPrimaryCard.scoreRange })}
+            </span>
           </div>
         </div>
 
         <h3 id="primary-zone-card-heading" class="psycho-zone-card__title" tabindex="-1">
-          ${primaryZoneCard.title}
+          ${localizedPrimaryCard.title}
         </h3>
 
-        <p class="psycho-zone-card__intro">${primaryZoneCard.introduction}</p>
+        <p class="psycho-zone-card__intro">${localizedPrimaryCard.introduction}</p>
         <p class="psycho-zone-card__desc">
-          ${formatTextWithInlineCitations(primaryZoneCard.description, primaryZoneCard.referenceIds)}
+          ${formatTextWithInlineCitations(localizedPrimaryCard.description, localizedPrimaryCard.referenceIds)}
         </p>
 
         <div class="psycho-zone-card__strategies">
-          <p class="psycho-subsection-label">Strategi Praktis yang Dapat Dicoba</p>
-          ${renderStrategiesList(primaryZoneCard.strategies, 'h4')}
+          <p class="psycho-subsection-label">${t('psychoeducation.primaryStrategiesLabel')}</p>
+          ${renderStrategiesList(localizedPrimaryCard.strategies, 'h4')}
         </div>
 
-        <p class="psycho-zone-card__closing">${primaryZoneCard.closingNote}</p>
+        <p class="psycho-zone-card__closing">${localizedPrimaryCard.closingNote}</p>
       </article>
 
       ${renderDimensionStrategiesBlock(recommendation)}
@@ -418,18 +547,22 @@ export function PsychoeducationSection({ recommendation = null, previewZoneId = 
         aria-labelledby="other-zones-heading"
       >
         <div class="other-zones-card__header">
-          <span class="zone-status-badge zone-status-badge--preview">Bahan Bacaan Tambahan</span>
+          <span class="zone-status-badge zone-status-badge--preview">
+            ${t('psychoeducation.otherZones.badge')}
+          </span>
           <h3 id="other-zones-heading" class="other-zones-card__title">
-            Bahan Bacaan Zona Lain
+            ${t('psychoeducation.otherZones.heading')}
           </h3>
           <p class="other-zones-card__intro">
-            Anda dapat membaca ringkasan dua zona refleksi lainnya sebagai bahan belajar tambahan.
-            Membuka kartu di bawah ini tidak mengubah skor maupun zona asli Anda
-            (<strong>${primaryZone.label}</strong>).
+            ${t('psychoeducation.otherZones.introBefore')}<strong>${primaryZoneLabel}</strong>${t('psychoeducation.otherZones.introAfter')}
           </p>
         </div>
 
-        <div class="other-zones-controls" role="group" aria-label="Pilih bahan bacaan zona lain">
+        <div
+          class="other-zones-controls"
+          role="group"
+          aria-label="${t('psychoeducation.otherZones.controlsLabel')}"
+        >
           ${otherZoneButtonsMarkup}
         </div>
 

@@ -1,12 +1,11 @@
 import {
   ACADEMIC_REFERENCES,
-  CAMPUS_COUNSELING_NOTE,
   getSupportServicesByCategory,
   SUPPORT_CATEGORY,
-  SUPPORT_CATEGORY_LABELS,
-  VERIFICATION_DATE_LABEL,
   VERIFICATION_STATUS,
 } from '../data/references.js';
+import { getTranslations, t } from '../i18n/i18n.js';
+import { SiteFooter, SiteHeader } from './SiteChrome.js';
 
 const EXTERNAL_LINK_ICON = `
   <svg
@@ -32,7 +31,7 @@ const EXTERNAL_LINK_ICON = `
  * Mengembalikan kelas modifier status verifikasi sesuai status aktual.
  *
  * @param {string} status
- * @returns {string}
+ * @returns {'verified' | 'partial' | 'mismatch' | 'unverified'}
  */
 function getVerificationBadgeModifier(status) {
   if (status === VERIFICATION_STATUS.VERIFIED) {
@@ -49,9 +48,8 @@ function getVerificationBadgeModifier(status) {
 
 /**
  * Merender satu entri daftar pustaka sesuai format APA 7 menggunakan <em> semantik:
- * - Artikel jurnal: nama jurnal miring, volume miring, nomor terbitan dalam tanda kurung tidak miring,
- *   rentang halaman atau nomor artikel, dan tautan DOI resmi aktif.
- * - Buku: judul buku miring, penerbit tidak miring, tanpa DOI rekaan.
+ * - Data bibliografi (penulis, tahun, judul publikasi, jurnal, volume, nomor, halaman, DOI)
+ *   selalu berasal langsung dari src/data/references.js tanpa diterjemahkan atau diubah.
  *
  * @param {object} ref
  * @returns {string}
@@ -63,38 +61,55 @@ export function renderApa7ReferenceHtml(ref) {
 
   const locator = ref.pageRange || ref.articleNumber || '';
   const doiLinkMarkup = ref.doiUrl
-    ? ` <a class="apa7-doi-link" href="${ref.doiUrl}" target="_blank" rel="noopener noreferrer">${ref.doiUrl}${EXTERNAL_LINK_ICON}<span class="sr-only"> (membuka situs eksternal di tab baru)</span></a>`
+    ? ` <a class="apa7-doi-link" href="${ref.doiUrl}" target="_blank" rel="noopener noreferrer">${ref.doiUrl}${EXTERNAL_LINK_ICON}<span class="sr-only"> ${t('common.externalLinkSrOnly')}</span></a>`
     : '';
 
   return `${ref.authors} (${ref.year}). ${ref.title}. <em>${ref.publication}</em>, <em>${ref.volume}</em>(${ref.issue}), ${locator}.${doiLinkMarkup}`;
 }
 
 /**
- * Merender satu kartu layanan bantuan sesuai data terpusat src/data/references.js.
+ * Merender satu kartu layanan bantuan berdasarkan data kanonis src/data/references.js
+ * dengan label dan teks penjelas sesuai bahasa aktif.
  *
  * @param {object} service
  * @returns {string}
  */
 function renderSupportServiceCard(service) {
+  const dict = getTranslations();
   const badgeModifier = getVerificationBadgeModifier(service.verificationStatus);
+  const localizedService = dict.resources.support.services[service.id] || {};
+  const categoryLabel = t(`resources.support.categories.${service.category}.label`);
+  const statusLabel = t(`resources.verificationStatus.${badgeModifier}`);
+  const verificationDateLabel = t('resources.verificationDateLabel');
 
-  const organizationMarkup = service.organization
-    ? `<p class="support-card__org"><strong>Pengelola:</strong> ${service.organization}</p>`
+  const organizationText = service.organization
+    ? localizedService.organization || service.organization
+    : null;
+  const organizationMarkup = organizationText
+    ? `<p class="support-card__org"><strong>${t('resources.support.cardLabels.organization')}</strong> ${organizationText}</p>`
     : '';
 
-  const contactMarkup = service.contactText
-    ? `<p class="support-card__contact"><strong>Kontak:</strong> <span>${service.contactText}</span></p>`
+  const contactText = service.contactText
+    ? localizedService.contactText || service.contactText
+    : null;
+  const contactMarkup = contactText
+    ? `<p class="support-card__contact"><strong>${t('resources.support.cardLabels.contact')}</strong> <span>${contactText}</span></p>`
     : '';
+
+  const localizedLinkLabels = Array.isArray(localizedService.linkLabels)
+    ? localizedService.linkLabels
+    : [];
 
   const linksMarkup =
     Array.isArray(service.urls) && service.urls.length > 0
       ? `
         <div class="support-card__links">
-          <p class="support-card__links-label">Tautan resmi (membuka situs eksternal):</p>
+          <p class="support-card__links-label">${t('resources.support.cardLabels.officialLinks')}</p>
           <ul class="external-link-list">
             ${service.urls
-              .map(
-                (entry) => `
+              .map((entry, index) => {
+                const linkLabel = localizedLinkLabels[index] || entry.label;
+                return `
                   <li class="external-link-list__item">
                     <a
                       class="external-link"
@@ -102,19 +117,23 @@ function renderSupportServiceCard(service) {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      <span class="external-link__label">${entry.label}</span>
+                      <span class="external-link__label">${linkLabel}</span>
                       ${EXTERNAL_LINK_ICON}
-                      <span class="sr-only">(membuka situs eksternal di tab baru)</span>
+                      <span class="sr-only">${t('common.externalLinkSrOnly')}</span>
                     </a>
                     <span class="external-link__url">${entry.url}</span>
                   </li>
-                `,
-              )
+                `;
+              })
               .join('')}
           </ul>
         </div>
       `
       : '';
+
+  const descriptionText = localizedService.description || service.description;
+  const coverageText = localizedService.coverageNote || service.coverageNote;
+  const verificationNoteText = localizedService.verificationNote || service.verificationNote;
 
   return `
     <article
@@ -123,23 +142,23 @@ function renderSupportServiceCard(service) {
       aria-labelledby="service-heading-${service.id}"
     >
       <div class="support-card__top">
-        <span class="support-card__category">${service.categoryLabel}</span>
+        <span class="support-card__category">${categoryLabel}</span>
         <span class="verification-badge verification-badge--${badgeModifier}">
-          ${service.verificationStatus}
+          ${statusLabel}
         </span>
       </div>
 
       <h4 id="service-heading-${service.id}" class="support-card__title">${service.name}</h4>
       ${organizationMarkup}
-      <p class="support-card__desc">${service.description}</p>
+      <p class="support-card__desc">${descriptionText}</p>
       ${contactMarkup}
       ${linksMarkup}
 
       <p class="support-card__coverage">
-        <strong>Cakupan &amp; Batas Akses:</strong> ${service.coverageNote}
+        <strong>${t('resources.support.cardLabels.coverage')}</strong> ${coverageText}
       </p>
       <p class="support-card__verification-meta">
-        Diperiksa pada ${VERIFICATION_DATE_LABEL}: ${service.verificationNote}
+        ${t('resources.support.cardLabels.checkedOn', { date: verificationDateLabel })} ${verificationNoteText}
       </p>
     </article>
   `;
@@ -154,28 +173,46 @@ function renderSupportServiceCard(service) {
  *     answeredCount: number,
  *     totalItems: number,
  *     isComplete: boolean,
+ *     zoneId?: string | null,
  *     zoneLabel?: string | null
  *   } | null
  * }} [options]
  * @returns {string}
  */
 export function ResourcesView({ highlightRefId = null, reflectionProgress = null } = {}) {
+  const dict = getTranslations();
   const indonesiaServices = getSupportServicesByCategory(SUPPORT_CATEGORY.INDONESIA);
   const globalServices = getSupportServicesByCategory(SUPPORT_CATEGORY.GLOBAL);
+  const verificationDateLabel = t('resources.verificationDateLabel');
 
   const hasSavedProgress =
-    reflectionProgress && typeof reflectionProgress.answeredCount === 'number' && reflectionProgress.answeredCount > 0;
+    reflectionProgress &&
+    typeof reflectionProgress.answeredCount === 'number' &&
+    reflectionProgress.answeredCount > 0;
+
+  const resolvedZoneLabel =
+    reflectionProgress && reflectionProgress.zoneId
+      ? t(`reflection.zones.${reflectionProgress.zoneId}.label`)
+      : reflectionProgress && reflectionProgress.zoneLabel
+        ? reflectionProgress.zoneLabel
+        : null;
 
   const stateNoticeMarkup = hasSavedProgress
     ? `
       <div id="resources-state-notice" class="resources-state-notice" role="status">
         <p class="resources-state-notice__text">
           ${
-            reflectionProgress.isComplete && reflectionProgress.zoneLabel
-              ? `Hasil refleksi Anda (${reflectionProgress.answeredCount} dari ${reflectionProgress.totalItems} butir · zona <strong>${reflectionProgress.zoneLabel}</strong>) tetap tersimpan di memori selama sesi ini.`
-              : `Progres refleksi Anda (${reflectionProgress.answeredCount} dari ${reflectionProgress.totalItems} butir terjawab) tetap tersimpan di memori selama sesi ini.`
+            reflectionProgress.isComplete && resolvedZoneLabel
+              ? `${t('resources.stateNotice.completeBefore', {
+                  answered: reflectionProgress.answeredCount,
+                  total: reflectionProgress.totalItems,
+                })}<strong>${resolvedZoneLabel}</strong>${t('resources.stateNotice.completeAfter')}`
+              : t('resources.stateNotice.partial', {
+                  answered: reflectionProgress.answeredCount,
+                  total: reflectionProgress.totalItems,
+                })
           }
-          Tekan <strong>Kembali ke Refleksi Mandiri</strong> untuk melanjutkan tanpa kehilangan jawaban.
+          ${t('resources.stateNotice.actionBefore')}<strong>${t('common.actions.backToReflection')}</strong>${t('resources.stateNotice.actionAfter')}
         </p>
       </div>
     `
@@ -184,9 +221,14 @@ export function ResourcesView({ highlightRefId = null, reflectionProgress = null
   const bibliographyItemsMarkup = ACADEMIC_REFERENCES.map((ref) => {
     const isHighlighted = highlightRefId === ref.id;
     const badgeModifier = getVerificationBadgeModifier(ref.verificationStatus);
+    const statusLabel = t(`resources.verificationStatus.${badgeModifier}`);
+    const localizedRef = dict.resources.bibliography.entries[ref.id] || {};
+    const topicText = localizedRef.topicCategory || ref.topicCategory;
+    const verificationNoteText = localizedRef.verificationNote || ref.verificationNote;
+
     const noDoiNote =
       ref.doiUrl === null
-        ? '<span class="apa7-meta-tag">DOI tidak tersedia pada data sumber</span>'
+        ? `<span class="apa7-meta-tag">${t('resources.bibliography.noDoiTag')}</span>`
         : '';
 
     return `
@@ -198,69 +240,37 @@ export function ResourcesView({ highlightRefId = null, reflectionProgress = null
       >
         <p class="apa7-item__entry">${renderApa7ReferenceHtml(ref)}</p>
         <div class="apa7-item__meta">
-          <span class="apa7-meta-tag">Sitasi inline: ${ref.inlineCitation}</span>
-          <span class="apa7-meta-tag">Topik: ${ref.topicCategory}</span>
+          <span class="apa7-meta-tag">
+            ${t('resources.bibliography.inlineCitationTag', { citation: ref.inlineCitation })}
+          </span>
+          <span class="apa7-meta-tag">
+            ${t('resources.bibliography.topicTag', { topic: topicText })}
+          </span>
           ${noDoiNote}
           <span class="verification-badge verification-badge--${badgeModifier}">
-            ${ref.verificationStatus} &middot; ${VERIFICATION_DATE_LABEL}
+            ${statusLabel} &middot; ${verificationDateLabel}
           </span>
         </div>
-        <p class="apa7-item__note">${ref.verificationNote}</p>
+        <p class="apa7-item__note">${verificationNoteText}</p>
       </li>
     `;
   }).join('');
 
+  const educationTransparencyItemsMarkup = dict.resources.transparency.educationBlock.items
+    .map((item) => `<li class="transparency-list__item">${item}</li>`)
+    .join('');
+
+  const reflectionTransparencyItemsMarkup = dict.resources.transparency.reflectionBlock.items
+    .map((item) => `<li class="transparency-list__item">${item}</li>`)
+    .join('');
+
   return `
     <div class="page-shell">
-      <a class="skip-link" href="#main-content">Langsung ke konten utama</a>
-
-      <header class="site-header">
-        <div class="container site-header__inner">
-          <div class="brand-mark">
-            <span class="brand-mark__icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" focusable="false">
-                <path
-                  d="M4.5 6.75C4.5 5.78 5.28 5 6.25 5H10.5C11.33 5 12 5.67 12 6.5V19C11.3 18.45 10.42 18.15 9.5 18.15H6.25C5.28 18.15 4.5 17.37 4.5 16.4V6.75Z"
-                  stroke="currentColor"
-                  stroke-width="1.75"
-                  stroke-linejoin="round"
-                />
-                <path
-                  d="M19.5 6.75C19.5 5.78 18.72 5 17.75 5H13.5C12.67 5 12 5.67 12 6.5V19C12.7 18.45 13.58 18.15 14.5 18.15H17.75C18.72 18.15 19.5 17.37 19.5 16.4V6.75Z"
-                  stroke="currentColor"
-                  stroke-width="1.75"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </span>
-            <div class="brand-mark__text">
-              <span class="brand-mark__name">Platform Psikoedukasi Mahasiswa</span>
-              <span class="brand-mark__sub">Stres &amp; Burnout Akademik</span>
-            </div>
-          </div>
-
-          <nav class="site-nav" aria-label="Navigasi utama">
-            <button type="button" class="site-nav__btn" data-nav-view="home">
-              Beranda
-            </button>
-            <button type="button" class="site-nav__btn" data-nav-view="reflection">
-              Refleksi Mandiri
-            </button>
-            <button
-              type="button"
-              class="site-nav__btn is-active"
-              data-nav-view="resources"
-              aria-current="page"
-            >
-              Rujukan &amp; Bantuan
-            </button>
-          </nav>
-        </div>
-      </header>
+      ${SiteHeader({ activeView: 'resources' })}
 
       <main id="main-content" class="home-main resources-main">
         <div class="container reflection-stack">
-          <nav class="reflection-nav" aria-label="Navigasi kembali">
+          <nav class="reflection-nav" aria-label="${t('common.returnNavLabel')}">
             <button type="button" id="resources-back-home-btn" class="btn-ghost" data-action="go-home">
               <svg
                 class="btn-icon"
@@ -279,7 +289,7 @@ export function ResourcesView({ highlightRefId = null, reflectionProgress = null
                   stroke-linejoin="round"
                 />
               </svg>
-              <span>Kembali ke Beranda</span>
+              <span>${t('common.actions.backToHome')}</span>
             </button>
 
             <button
@@ -288,29 +298,31 @@ export function ResourcesView({ highlightRefId = null, reflectionProgress = null
               class="btn-secondary reflection-nav__secondary"
               data-action="go-reflection"
             >
-              Kembali ke Refleksi Mandiri
+              ${t('common.actions.backToReflection')}
             </button>
           </nav>
 
           ${stateNoticeMarkup}
 
           <section class="reflection-intro" aria-labelledby="resources-title">
-            <p class="hero-card__eyebrow">Literatur Ilmiah APA 7 &amp; Informasi Bantuan</p>
+            <p class="hero-card__eyebrow">${t('resources.eyebrow')}</p>
             <h1 id="resources-title" class="reflection-intro__title" tabindex="-1">
-              Rujukan Ilmiah &amp; Layanan Bantuan
+              ${t('resources.title')}
             </h1>
             <p class="reflection-intro__lead">
-              Halaman ini menyajikan informasi layanan dan direktori bantuan di Indonesia serta
-              direktori global, penjelasan Transparansi Metodologis antara materi edukasi dan
-              refleksi mandiri, serta enam daftar pustaka ilmiah dalam format APA 7.
+              ${t('resources.lead')}
             </p>
 
-            <nav class="resources-quick-nav" aria-label="Lompat ke bagian halaman">
-              <a class="quick-nav-link" href="#support-services-section">Kotak Layanan Bantuan</a>
-              <a class="quick-nav-link" href="#methodological-transparency-section">
-                Transparansi Metodologis
+            <nav class="resources-quick-nav" aria-label="${t('resources.quickNavLabel')}">
+              <a class="quick-nav-link" href="#support-services-section">
+                ${t('resources.quickNav.support')}
               </a>
-              <a class="quick-nav-link" href="#bibliography-section">Daftar Pustaka APA 7</a>
+              <a class="quick-nav-link" href="#methodological-transparency-section">
+                ${t('resources.quickNav.transparency')}
+              </a>
+              <a class="quick-nav-link" href="#bibliography-section">
+                ${t('resources.quickNav.bibliography')}
+              </a>
             </nav>
           </section>
 
@@ -320,26 +332,22 @@ export function ResourcesView({ highlightRefId = null, reflectionProgress = null
             aria-labelledby="support-services-heading"
           >
             <div class="resources-section__header">
-              <span class="hero-card__eyebrow">Dukungan Kesehatan Mental</span>
+              <span class="hero-card__eyebrow">${t('resources.support.eyebrow')}</span>
               <h2 id="support-services-heading" class="resources-section__title">
-                Kotak Layanan Bantuan
+                ${t('resources.support.heading')}
               </h2>
               <p class="resources-section__lead">
-                Apabila tekanan akademik, kelelahan emosional, atau rasa kewalahan berlangsung
-                lama, mengganggu aktivitas harian, atau terasa sulit ditangani sendiri,
-                pertimbangkan untuk menghubungi layanan resmi atau tenaga profesional kesehatan
-                mental. Tautan eksternal pada bagian ini akan dibuka pada tab baru.
+                ${t('resources.support.lead')}
               </p>
             </div>
 
             <div class="support-group" id="support-group-indonesia" aria-labelledby="group-indonesia-heading">
               <div class="support-group__header">
                 <h3 id="group-indonesia-heading" class="support-group__title">
-                  ${SUPPORT_CATEGORY_LABELS[SUPPORT_CATEGORY.INDONESIA]}
+                  ${t('resources.support.categories.indonesia.label')}
                 </h3>
                 <p class="support-group__subtitle">
-                  Layanan resmi pemerintah, fasilitas kesehatan, serta panduan direktori pencarian
-                  layanan kesehatan jiwa di Indonesia.
+                  ${t('resources.support.categories.indonesia.subtitle')}
                 </p>
               </div>
               <div class="support-grid">
@@ -350,17 +358,15 @@ export function ResourcesView({ highlightRefId = null, reflectionProgress = null
             <div class="support-group" id="support-group-global" aria-labelledby="group-global-heading">
               <div class="support-group__header">
                 <h3 id="group-global-heading" class="support-group__title">
-                  ${SUPPORT_CATEGORY_LABELS[SUPPORT_CATEGORY.GLOBAL]}
+                  ${t('resources.support.categories.global.label')}
                 </h3>
                 <p class="support-group__subtitle">
-                  Direktori panduan dan pencarian layanan lintas wilayah.
+                  ${t('resources.support.categories.global.subtitle')}
                 </p>
                 <div class="global-caution-banner" role="note">
                   <p class="global-caution-banner__text">
-                    <strong>Catatan Cakupan Direktori:</strong> Direktori global bukan nomor
-                    darurat lokal dan tidak seluruh layanan di dalamnya tersedia di Indonesia.
-                    Periksa negara/wilayah layanan serta konfirmasi ketersediaan langsung kepada
-                    penyedia terkait.
+                    <strong>${t('resources.support.categories.global.cautionPrefix')}</strong>
+                    ${t('resources.support.categories.global.cautionText')}
                   </p>
                 </div>
               </div>
@@ -375,9 +381,9 @@ export function ResourcesView({ highlightRefId = null, reflectionProgress = null
               aria-labelledby="campus-counseling-heading"
             >
               <h3 id="campus-counseling-heading" class="campus-note__title">
-                Catatan Umum: Unit Konseling Kampus
+                ${t('resources.support.campusNote.title')}
               </h3>
-              <p class="campus-note__text">${CAMPUS_COUNSELING_NOTE}</p>
+              <p class="campus-note__text">${t('resources.support.campusNote.text')}</p>
             </aside>
           </section>
 
@@ -387,71 +393,36 @@ export function ResourcesView({ highlightRefId = null, reflectionProgress = null
             aria-labelledby="transparency-heading"
           >
             <div class="transparency-card__header">
-              <span class="disclaimer-card__badge">Pemisahan Etis &amp; Ilmiah</span>
+              <span class="disclaimer-card__badge">${t('resources.transparency.badge')}</span>
               <h2 id="transparency-heading" class="transparency-card__title">
-                Transparansi Metodologis
+                ${t('resources.transparency.heading')}
               </h2>
             </div>
 
             <div class="transparency-grid">
               <article class="transparency-block" aria-labelledby="transparency-edu-heading">
                 <h3 id="transparency-edu-heading" class="transparency-block__title">
-                  1. Dasar Ilmiah Materi Edukasi (Fitur #3)
+                  ${t('resources.transparency.educationBlock.title')}
                 </h3>
                 <ul class="transparency-list">
-                  <li class="transparency-list__item">
-                    Konsep teori dan strategi coping pada kartu psikoedukasi didukung oleh enam
-                    referensi akademik terverifikasi.
-                  </li>
-                  <li class="transparency-list__item">
-                    Sitasi inline APA 7 pada Fitur #3 menghubungkan penjelasan dan strategi secara
-                    langsung dengan sumber pada Daftar Pustaka di bawah.
-                  </li>
-                  <li class="transparency-list__item">
-                    Daftar pustaka menyediakan rincian bibliografis lengkap beserta tautan DOI
-                    resmi bagi artikel jurnal yang memilikinya.
-                  </li>
-                  <li class="transparency-list__item">
-                    Referensi ilmiah mendukung materi edukasi umum, bukan menjamin bahwa setiap
-                    strategi pasti berhasil atau cocok untuk semua mahasiswa.
-                  </li>
+                  ${educationTransparencyItemsMarkup}
                 </ul>
               </article>
 
               <article class="transparency-block" aria-labelledby="transparency-reflection-heading">
                 <h3 id="transparency-reflection-heading" class="transparency-block__title">
-                  2. Sifat Refleksi Mandiri (Opsi 2 — Edukatif, Non-Diagnosis)
+                  ${t('resources.transparency.reflectionBlock.title')}
                 </h3>
                 <ul class="transparency-list">
-                  <li class="transparency-list__item">
-                    Sembilan butir refleksi pada Fitur #2 digunakan untuk membantu pengguna
-                    mengenali pengalaman stres dan kelelahan akademiknya secara terstruktur.
-                  </li>
-                  <li class="transparency-list__item">
-                    Sistem skor total (0–27), sub-skor dimensi (0–9), dan tiga zona refleksi
-                    bersifat edukatif deskriptif.
-                  </li>
-                  <li class="transparency-list__item">
-                    Instrumen ini bukan alat diagnosis psikologis dan bukan instrumen psikometri
-                    terstandar.
-                  </li>
-                  <li class="transparency-list__item">
-                    Tidak ada klaim bahwa instrumen refleksi telah tervalidasi secara psikometrik
-                    atau memiliki norma populasi.
-                  </li>
-                  <li class="transparency-list__item">
-                    Hasil refleksi tidak menggantikan pemeriksaan, asesmen klinis, maupun
-                    konsultasi dengan tenaga profesional.
-                  </li>
+                  ${reflectionTransparencyItemsMarkup}
                 </ul>
               </article>
             </div>
 
             <div class="transparency-callout" role="note">
               <p class="transparency-callout__text">
-                <strong>Penegasan Penting:</strong> Keberadaan referensi ilmiah pada materi
-                psikoedukasi tidak berarti sembilan butir refleksi telah tervalidasi secara
-                psikometrik.
+                <strong>${t('resources.transparency.calloutPrefix')}</strong>
+                ${t('resources.transparency.calloutText')}
               </p>
             </div>
           </section>
@@ -462,16 +433,15 @@ export function ResourcesView({ highlightRefId = null, reflectionProgress = null
             aria-labelledby="bibliography-heading"
           >
             <div class="bibliography-card__header">
-              <span class="hero-card__eyebrow">6 Referensi Akademik</span>
+              <span class="hero-card__eyebrow">${t('resources.bibliography.eyebrow')}</span>
               <h2 id="bibliography-heading" class="bibliography-card__title">
-                Daftar Pustaka (APA 7)
+                ${t('resources.bibliography.heading')}
               </h2>
               <p class="bibliography-card__lead">
-                Seluruh rujukan disusun menurut urutan alfabetis nama belakang penulis pertama
-                berdasarkan gaya APA Edisi ke-7. Lima artikel jurnal telah diperiksa melalui
-                resolusi DOI resmi (<code>https://doi.org/</code>) dan metadata Crossref pada
-                ${VERIFICATION_DATE_LABEL}; satu buku cetak (Lazarus &amp; Folkman, 1984)
-                diverifikasi metadata bibliografisnya tanpa menambahkan DOI rekaan.
+                ${t('resources.bibliography.leadBeforeDoi')}<code>https://doi.org/</code>${t(
+                  'resources.bibliography.leadAfterDoi',
+                  { date: verificationDateLabel },
+                )}
               </p>
             </div>
 
@@ -482,14 +452,7 @@ export function ResourcesView({ highlightRefId = null, reflectionProgress = null
         </div>
       </main>
 
-      <footer class="site-footer">
-        <div class="container">
-          <p class="site-footer__text">
-            Platform Asesmen Mandiri &amp; Psikoedukasi Interaktif &middot; Fokus Awal: Stres dan
-            Burnout Akademik Mahasiswa
-          </p>
-        </div>
-      </footer>
+      ${SiteFooter()}
     </div>
   `;
 }

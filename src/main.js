@@ -1,19 +1,23 @@
 import './styles/main.css';
 import { HomeView } from './components/HomeView.js';
 import { PreviewZoneCard, PsychoeducationSection } from './components/PsychoeducationSection.js';
-import { ReflectionView, ScoreSummaryCard } from './components/ReflectionView.js';
+import {
+  formatValidationMissingMessage,
+  ReflectionView,
+  ScoreSummaryCard,
+} from './components/ReflectionView.js';
 import { ResourcesView } from './components/ResourcesView.js';
 import { REFLECTION_ITEMS } from './data/reflectionItems.js';
+import {
+  setLanguage,
+  subscribeLanguageChange,
+  syncDocumentMetadata,
+  t,
+} from './i18n/i18n.js';
 import { getPsychoeducationRecommendation, getZoneCardById } from './logic/recommendation.js';
 import { calculateReflectionScore } from './logic/scoring.js';
 
 const appRoot = document.querySelector('#app');
-
-const VIEW_LABELS = Object.freeze({
-  home: 'Beranda',
-  reflection: 'Refleksi Mandiri',
-  resources: 'Rujukan Ilmiah dan Layanan Bantuan',
-});
 
 /**
  * State aplikasi hanya disimpan di memori sesi browser selama halaman berjalan
@@ -22,7 +26,7 @@ const VIEW_LABELS = Object.freeze({
  * Pemisahan state:
  * 1. appState.navigation — tampilan aktif, tampilan asal, dan target sorotan referensi.
  * 2. appState.reflection — jawaban 9 butir, progres, kelengkapan, hasil skor, zona,
- *    rekomendasi psikoedukasi, dan pratinjau zona lain.
+ *    rekomendasi psikoedukasi, pratinjau zona lain, dan penanda validasi aktif.
  */
 const appState = {
   navigation: {
@@ -39,6 +43,7 @@ const appState = {
     zone: null,
     recommendation: null,
     previewZoneId: null,
+    unansweredErrorIds: [],
   },
 };
 
@@ -129,6 +134,22 @@ function bindPrimaryNavigation() {
   });
 }
 
+function bindLanguageSwitcher() {
+  if (!appRoot) {
+    return;
+  }
+
+  appRoot.querySelectorAll('[data-lang-switch]').forEach((langButton) => {
+    langButton.addEventListener('click', () => {
+      const targetLang = langButton.dataset.langSwitch;
+      if (!targetLang) {
+        return;
+      }
+      setLanguage(targetLang);
+    });
+  });
+}
+
 function renderHome({ focusHeading = false, announce = false } = {}) {
   if (!appRoot) {
     return;
@@ -136,9 +157,11 @@ function renderHome({ focusHeading = false, announce = false } = {}) {
 
   updateNavigationHistory('home');
   appState.navigation.highlightRefId = null;
+  syncDocumentMetadata('home');
   appRoot.innerHTML = HomeView();
 
   bindPrimaryNavigation();
+  bindLanguageSwitcher();
 
   const startButton = appRoot.querySelector('#start-reflection-btn');
   if (startButton) {
@@ -160,17 +183,25 @@ function renderHome({ focusHeading = false, announce = false } = {}) {
   }
 
   if (announce) {
-    announceViewChange(`Menampilkan halaman ${VIEW_LABELS.home}.`);
+    announceViewChange(
+      t('common.announcements.viewChanged', { view: t('common.viewNames.home') }),
+    );
   }
 }
 
-function renderResources({ focusHeading = false, targetRefId = null, announce = false } = {}) {
+function renderResources({
+  focusHeading = false,
+  targetRefId = null,
+  announce = false,
+  scrollToTarget = true,
+} = {}) {
   if (!appRoot) {
     return;
   }
 
   updateNavigationHistory('resources');
   appState.navigation.highlightRefId = targetRefId || null;
+  syncDocumentMetadata('resources');
 
   appRoot.innerHTML = ResourcesView({
     highlightRefId: targetRefId,
@@ -178,11 +209,13 @@ function renderResources({ focusHeading = false, targetRefId = null, announce = 
       answeredCount: appState.reflection.answeredCount,
       totalItems: appState.reflection.totalItems,
       isComplete: appState.reflection.isComplete,
+      zoneId: appState.reflection.zone ? appState.reflection.zone.id : null,
       zoneLabel: appState.reflection.zone ? appState.reflection.zone.label : null,
     },
   });
 
   bindPrimaryNavigation();
+  bindLanguageSwitcher();
 
   const backHomeBtn = appRoot.querySelector('#resources-back-home-btn');
   if (backHomeBtn) {
@@ -198,7 +231,7 @@ function renderResources({ focusHeading = false, targetRefId = null, announce = 
     });
   }
 
-  if (targetRefId) {
+  if (targetRefId && scrollToTarget) {
     const targetRefElement = appRoot.querySelector(`#ref-${targetRefId}`);
     if (targetRefElement) {
       targetRefElement.scrollIntoView({
@@ -208,7 +241,9 @@ function renderResources({ focusHeading = false, targetRefId = null, announce = 
       focusElementSafely(targetRefElement);
       if (announce) {
         announceViewChange(
-          `Menampilkan halaman ${VIEW_LABELS.resources} pada entri referensi yang dipilih.`,
+          t('common.announcements.viewChangedWithReference', {
+            view: t('common.viewNames.resources'),
+          }),
         );
       }
       return;
@@ -221,7 +256,9 @@ function renderResources({ focusHeading = false, targetRefId = null, announce = 
   }
 
   if (announce) {
-    announceViewChange(`Menampilkan halaman ${VIEW_LABELS.resources}.`);
+    announceViewChange(
+      t('common.announcements.viewChanged', { view: t('common.viewNames.resources') }),
+    );
   }
 }
 
@@ -232,15 +269,18 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
 
   updateNavigationHistory('reflection');
   appState.navigation.highlightRefId = null;
+  syncDocumentMetadata('reflection');
 
   appRoot.innerHTML = ReflectionView({
     answers: appState.reflection.answers,
     result: appState.reflection.result,
     recommendation: appState.reflection.recommendation,
     previewZoneId: appState.reflection.previewZoneId,
+    unansweredErrorIds: appState.reflection.unansweredErrorIds,
   });
 
   bindPrimaryNavigation();
+  bindLanguageSwitcher();
 
   const form = appRoot.querySelector('#reflection-form');
   const progressText = appRoot.querySelector('#progress-text');
@@ -254,7 +294,10 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
 
   function updateProgressUI() {
     const status = syncReflectionProgressFromAnswers();
-    const labelText = `${status.answeredCount} dari ${status.totalItems} butir terjawab`;
+    const labelText = t('reflection.progress.countText', {
+      answered: status.answeredCount,
+      total: status.totalItems,
+    });
     const widthPercent = Math.round((status.answeredCount / status.totalItems) * 100);
 
     if (progressText) {
@@ -274,6 +317,7 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
   }
 
   function clearValidationNotice() {
+    appState.reflection.unansweredErrorIds = [];
     if (!validationFeedback) {
       return;
     }
@@ -307,6 +351,7 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
   }
 
   function clearAllItemErrors() {
+    appState.reflection.unansweredErrorIds = [];
     if (!form) {
       return;
     }
@@ -347,6 +392,7 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
     }
 
     const primaryZone = recommendation.primaryZone;
+    const primaryZoneLabel = t(`reflection.zones.${primaryZone.id}.label`);
     const previewCard =
       appState.reflection.previewZoneId && appState.reflection.previewZoneId !== primaryZone.id
         ? getZoneCardById(appState.reflection.previewZoneId)
@@ -369,7 +415,12 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
       const metaEl = button.querySelector('.zone-preview-btn__meta');
       const zoneCard = getZoneCardById(buttonZoneId);
       if (metaEl && zoneCard) {
-        metaEl.textContent = `Skor ${zoneCard.scoreRange} · ${isSelected ? 'Sedang Dibuka' : 'Buka Bahan Bacaan'}`;
+        metaEl.textContent = t(
+          isSelected
+            ? 'psychoeducation.otherZones.metaOpen'
+            : 'psychoeducation.otherZones.metaClosed',
+          { range: zoneCard.scoreRange },
+        );
       }
     });
 
@@ -386,8 +437,13 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
 
     if (previewStatus) {
       previewStatus.textContent = previewCard
-        ? `Menampilkan bahan bacaan zona lain: ${previewCard.zoneLabel}. Hasil refleksi Anda tetap ${primaryZone.label}.`
-        : `Bahan bacaan zona lain ditutup. Kembali ke kartu zona Anda: ${primaryZone.label}.`;
+        ? t('psychoeducation.otherZones.statusOpened', {
+            previewZone: t(`reflection.zones.${previewCard.zoneId}.label`),
+            primaryZone: primaryZoneLabel,
+          })
+        : t('psychoeducation.otherZones.statusClosed', {
+            primaryZone: primaryZoneLabel,
+          });
     }
 
     if (focusPreview && previewCard && previewPanel) {
@@ -536,6 +592,9 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
       // Konversi nilai HTML ke angka dilakukan di batas antarmuka sebelum dikirim ke fungsi scoring
       const numericValue = Number(target.value);
       appState.reflection.answers[itemId] = numericValue;
+      appState.reflection.unansweredErrorIds = appState.reflection.unansweredErrorIds.filter(
+        (id) => id !== itemId,
+      );
 
       const card = target.closest('.question-card');
       if (card) {
@@ -555,11 +614,12 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
       const status = updateProgressUI();
 
       if (validationFeedback && validationFeedback.classList.contains('is-visible')) {
-        const remainingCount = status.missingItemIds.length + status.invalidItemIds.length;
-        if (remainingCount === 0) {
+        const remainingIds = [...status.missingItemIds, ...status.invalidItemIds];
+        appState.reflection.unansweredErrorIds = remainingIds;
+        if (remainingIds.length === 0) {
           clearValidationNotice();
         } else {
-          validationFeedback.textContent = `Masih ada ${remainingCount} pernyataan yang belum dijawab. Lengkapi terlebih dahulu untuk melihat ringkasan refleksi.`;
+          validationFeedback.textContent = formatValidationMissingMessage(remainingIds.length);
         }
       }
     });
@@ -575,12 +635,10 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
 
         const incompleteIds = [...result.missingItemIds, ...result.invalidItemIds];
         clearAllItemErrors();
+        appState.reflection.unansweredErrorIds = incompleteIds;
         incompleteIds.forEach((itemId) => setItemErrorState(itemId, true));
 
-        const missingCount = incompleteIds.length;
-        showValidationNotice(
-          `Masih ada ${missingCount} pernyataan yang belum dijawab. Lengkapi terlebih dahulu untuk melihat ringkasan refleksi.`,
-        );
+        showValidationNotice(formatValidationMissingMessage(incompleteIds.length));
 
         const firstIncompleteId = incompleteIds[0];
         if (firstIncompleteId) {
@@ -646,9 +704,38 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
   }
 
   if (announce) {
-    announceViewChange(`Menampilkan halaman ${VIEW_LABELS.reflection}.`);
+    announceViewChange(
+      t('common.announcements.viewChanged', { view: t('common.viewNames.reflection') }),
+    );
   }
 }
+
+/**
+ * Menangani pergantian bahasa ID | EN tanpa mengubah state refleksi, skor,
+ * zona, rekomendasi, maupun status panel pratinjau zona lain.
+ */
+subscribeLanguageChange((nextLang) => {
+  const savedScrollX = window.scrollX;
+  const savedScrollY = window.scrollY;
+  const currentView = appState.navigation.currentView;
+
+  if (currentView === 'reflection') {
+    renderReflection({ focusHeading: false, announce: false });
+  } else if (currentView === 'resources') {
+    renderResources({
+      focusHeading: false,
+      targetRefId: appState.navigation.highlightRefId,
+      announce: false,
+      scrollToTarget: false,
+    });
+  } else {
+    renderHome({ focusHeading: false, announce: false });
+  }
+
+  window.scrollTo({ left: savedScrollX, top: savedScrollY, behavior: 'auto' });
+  focusElementSafely(appRoot ? appRoot.querySelector(`#lang-btn-${nextLang}`) : null);
+  announceViewChange(t('common.announcements.languageChanged'));
+});
 
 ensureViewAnnouncer();
 renderHome();
