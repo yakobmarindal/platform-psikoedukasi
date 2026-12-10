@@ -61,6 +61,50 @@ export const en = {
     externalLinkSrOnly: '(opens external site in a new tab)',
     footerText:
       'Interactive Self-Assessment & Psychoeducation Platform · Initial Focus: Academic Stress and Burnout in University Students',
+    soundToggle: {
+      labelOn: 'Sound: On',
+      labelOff: 'Sound: Off',
+      ariaOn: 'Soft sound effects are on. Press to mute.',
+      ariaOff: 'Soft sound effects are off. Press to enable.',
+      announcedOn: 'Soft sound effects enabled.',
+      announcedOff: 'Soft sound effects muted.',
+      unsupported: 'This browser does not support the Web Audio API, so sound effects remain off.',
+    },
+    privacy: {
+      badgeTitle: '100% Processed on Your Device — No Tracking',
+      badgeScopeNote:
+        'Reflection answers, scores, and your 72-hour plan are processed in browser session memory with no analytics code, trackers, app cookies, or server submission. Note: standard hosting-level access logs are outside application code.',
+      shortScope: 'Processed in browser session memory with no app trackers.',
+    },
+    share: {
+      buttonLabel: 'Share Platform Link',
+      buttonAria: 'Copy public platform link without including personal scores or responses',
+      inviteText:
+        'Explore academic stress and burnout through an educational self-reflection on the Interactive Self-Assessment & Psychoeducation Platform:',
+      privacyHint:
+        'Copies only the public platform URL and a general invitation (no scores, answers, or personal plan).',
+      copiedSuccess:
+        'Platform link copied to clipboard without including any of your personal data.',
+      copyFallback:
+        'Automatic copying is unavailable in this browser. You can select and copy the link below manually.',
+      manualLabel: 'Copy the platform link manually:',
+    },
+    print: {
+      buttonLabel: 'Print / Save PDF',
+      buttonAria:
+        'Open the browser print dialog to print or save the reflection report as PDF',
+      dialogHint:
+        'Opens your browser print dialog (you can choose Save as PDF if available).',
+      reportTitle: 'Self-Reflection Summary & 72-Hour Recovery Action Plan',
+      reportSubtitle:
+        'Interactive Self-Assessment & Psychoeducation Platform · Non-Diagnostic Educational Document',
+      disclaimerHeading: 'Non-Diagnostic Disclaimer',
+      disclaimerBody:
+        'This document is a personal self-reflection summary and educational action plan—not a clinical evaluation, not a standardized psychometric scale, not a psychological diagnosis, and not a substitute for consultation with a qualified mental health professional.',
+      bibliographyHeading: 'Relevant References (APA 7)',
+      bibliographyNote:
+        'The list below includes the canonical APA 7 references relevant to the reflection zone and strategies in this document.',
+    },
   },
 
   home: {
@@ -182,6 +226,108 @@ export const en = {
       dimensionsHint: 'Each dimension ranges from 0–9 (non-clinical descriptive sum).',
       dimensionValue: '{score} of {max}',
       resetButton: 'Reset Reflection',
+    },
+    chart: {
+      heading: 'Three-Dimension Reflection Profile',
+      subtitle:
+        'Visual comparison of sub-scores across three dimensions on a descriptive 0–9 scale (non-clinical).',
+      ariaSummary:
+        'Horizontal bar chart of the three-dimension reflection profile: {academicLabel} {academicScore} of {max}, {energyLabel} {energyScore} of {max}, {focusLabel} {focusScore} of {max}.',
+      scaleLabel: 'Sub-score scale per dimension (0 to 9)',
+      scoreShort: '{score} / {max}',
+    },
+    microBreak: {
+      eyebrow: 'Brief Practice · Non-Clinical Educational',
+      heading: '90-Second Micro-Break',
+      lead: 'Take 90 seconds to pause briefly before reviewing psychoeducational material or continuing academic tasks.',
+      timeAria: 'Micro-break remaining time',
+      progressLabel: '90-second micro-break progress',
+      controlsLabel: '90-second micro-break timer controls',
+      startButton: 'Start',
+      resumeButton: 'Resume',
+      restartButton: 'Start Again',
+      pauseButton: 'Pause',
+      resetButton: 'Reset',
+      status: {
+        idle: 'Ready to begin',
+        running: 'In progress',
+        paused: 'Paused',
+        completed: 'Completed',
+      },
+      phaseBadge: 'Phase {number} of 3 · Seconds {range}',
+      activeMarker: 'Active',
+      phases: [
+        {
+          range: '00–30',
+          title: 'Notice Your Surroundings',
+          guidance: 'Pause briefly and bring your attention to your immediate surroundings.',
+        },
+        {
+          range: '30–60',
+          title: 'Ease Tension Comfortably',
+          guidance:
+            'Release tension from academic activity comfortably without forcing any specific movement or breathing pattern.',
+        },
+        {
+          range: '60–90',
+          title: 'Choose One Small Step',
+          guidance: 'Choose one small, realistic next step to continue with.',
+        },
+      ],
+      completionMessage:
+        'Your 90-second micro-break is complete. You can ease back into your activities gradually at a comfortable pace.',
+      announcements: {
+        started: '90-second micro-break started. Phase 1 of 3.',
+        resumed: 'Micro-break resumed.',
+        paused: 'Micro-break paused at {time}.',
+        reset: 'Micro-break reset to 01:30.',
+        phaseChanged: 'Entering phase {number} of 3: {guidance}',
+        completed: '90-second micro-break complete.',
+      },
+      referenceNoteBefore:
+        'This activity is an educational reflection and pause practice, not clinical therapy or medical treatment. The general rationale for brief micro-breaks and student stress-management approaches draws on broader literature ',
+      referenceNoteAfter:
+        '; this 90-second guide is an educational app adaptation rather than a specific protocol directly tested by those two studies.',
+    },
+    actionPlan: {
+      eyebrow: 'Self-Directed Action Plan · 72 Hours',
+      heading: '72-Hour Recovery Action Plan Builder',
+      lead: 'Select 1 to 3 coping strategies from the psychoeducation cards shown in your reflection results to build a personal plan for the next 72 hours.',
+      counterText: '{count}/{max} strategies selected',
+      rangeHint:
+        'Minimum {min}, maximum {max} strategies. Selections are kept only in current session memory.',
+      pickerGroupLabel: 'Select 1 to 3 strategies for your 72-hour plan',
+      sourceZoneTag: 'Your Zone Strategy',
+      sourceDimensionTag: 'Dimension · {dimension}',
+      selectAction: 'Select',
+      selectedAction: 'Selected',
+      removeButton: 'Remove',
+      removeButtonAria: 'Remove strategy {title} from your 72-hour plan',
+      clearButton: 'Clear Selections',
+      feedback: {
+        added: 'Strategy added ({count}/{max} strategies selected).',
+        removed: 'Strategy removed ({count}/{max} strategies selected).',
+        limitReached:
+          'Maximum limit of 3 strategies reached. Remove one selection first to choose another strategy.',
+        invalidStrategy: 'This strategy is not available in your current reflection results.',
+        cleared: 'All 72-hour action plan selections cleared.',
+      },
+      card: {
+        title: '72-Hour Recovery Action Plan Card',
+        timeframeBadge: 'Timeframe: Next 72 Hours',
+        disclaimer:
+          'This card is a self-directed educational action plan—not a medical therapy plan, and it does not guarantee recovery from any psychological condition.',
+        emptyTitle: 'No strategies selected yet',
+        emptyText:
+          'Select at least 1 and at most 3 strategies from the list above to display them on your 72-Hour Recovery Action Plan Card.',
+        emptyPrintNote: 'No strategies had been selected when this document was printed.',
+        guideHeading: 'Quick Guide for Using This Plan',
+        guideItems: [
+          'Start with one smallest feasible step within the first 24 hours based on your current energy.',
+          'Adjust steps flexibly if your academic schedule shifts, without self-blame.',
+          'If strain feels heavy or prolonged, consider contacting campus counseling or official support services.',
+        ],
+      },
     },
   },
 

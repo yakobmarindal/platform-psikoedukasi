@@ -6,6 +6,9 @@ import {
 } from '../data/reflectionItems.js';
 import { t } from '../i18n/i18n.js';
 import { getPsychoeducationRecommendation } from '../logic/recommendation.js';
+import { ActionPlanBuilder, PrintReportAppendix } from './ActionPlanBuilder.js';
+import { DimensionChart } from './DimensionChart.js';
+import { MicroBreakTimer } from './MicroBreakTimer.js';
 import { PsychoeducationSection } from './PsychoeducationSection.js';
 import { SiteFooter, SiteHeader } from './SiteChrome.js';
 
@@ -56,27 +59,12 @@ export function ScoreSummaryCard(result) {
   const zoneLabel = t(`reflection.zones.${result.zone.id}.label`);
   const zoneDescription = t(`reflection.zones.${result.zone.id}.description`);
 
-  const dimensionCardsMarkup = REFLECTION_DIMENSIONS.map((dimension) => {
-    const subScore = result.dimensionScores[dimension.id];
-    const fillPercent = Math.round((subScore / dimension.maxScore) * 100);
-    const dimensionLabel = t(`reflection.dimensions.${dimension.id}.label`);
-
-    return `
-      <li class="dimension-score-item">
-        <div class="dimension-score-item__header">
-          <span class="dimension-score-item__label">${dimensionLabel}</span>
-          <span class="dimension-score-item__value">
-            ${t('reflection.summary.dimensionValue', { score: subScore, max: dimension.maxScore })}
-          </span>
-        </div>
-        <div class="dimension-score-item__track" aria-hidden="true">
-          <div class="dimension-score-item__fill" style="width: ${fillPercent}%"></div>
-        </div>
-      </li>
-    `;
-  }).join('');
-
   return `
+    <header class="print-only-header">
+      <p class="print-only-header__sub">${t('common.print.reportSubtitle')}</p>
+      <h1 class="print-only-header__title">${t('common.print.reportTitle')}</h1>
+    </header>
+
     <section
       id="reflection-summary"
       class="summary-card summary-card--${result.zone.id}"
@@ -115,22 +103,55 @@ export function ScoreSummaryCard(result) {
       </div>
 
       <div class="summary-dimensions">
-        <div class="summary-dimensions__head">
-          <h3 class="summary-dimensions__title">${t('reflection.summary.dimensionsHeading')}</h3>
-          <p class="summary-dimensions__hint">${t('reflection.summary.dimensionsHint')}</p>
-        </div>
-        <ul class="dimension-score-list" id="summary-dimension-scores">
-          ${dimensionCardsMarkup}
-        </ul>
+        ${DimensionChart(result)}
       </div>
 
       <div class="summary-card__actions">
+        <button
+          type="button"
+          id="summary-print-btn"
+          class="btn-primary"
+          data-action="print-report"
+          aria-label="${t('common.print.buttonAria')}"
+        >
+          ${t('common.print.buttonLabel')}
+        </button>
+        <button
+          type="button"
+          id="summary-share-btn"
+          class="btn-secondary"
+          data-action="share-platform"
+          data-share-scope="summary"
+          aria-label="${t('common.share.buttonAria')}"
+        >
+          ${t('common.share.buttonLabel')}
+        </button>
         <button type="button" id="reset-reflection-btn" class="btn-secondary">
           ${t('reflection.summary.resetButton')}
         </button>
         <button type="button" id="summary-home-btn" class="btn-ghost" data-action="go-home">
           ${t('common.actions.backToHome')}
         </button>
+      </div>
+
+      <div
+        id="summary-share-feedback"
+        class="share-feedback"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      ></div>
+      <div id="summary-share-manual" class="share-manual-box" hidden>
+        <label class="share-manual-box__label" for="summary-share-input">
+          ${t('common.share.manualLabel')}
+        </label>
+        <input
+          type="text"
+          id="summary-share-input"
+          class="share-manual-input"
+          readonly
+          value=""
+        />
       </div>
     </section>
   `;
@@ -145,7 +166,10 @@ export function ScoreSummaryCard(result) {
  *   result?: object | null,
  *   recommendation?: object | null,
  *   previewZoneId?: string | null,
- *   unansweredErrorIds?: string[]
+ *   unansweredErrorIds?: string[],
+ *   soundEnabled?: boolean,
+ *   timerSnapshot?: object | null,
+ *   actionPlanState?: { selectedIds?: readonly string[], feedbackCode?: string | null } | null
  * }} [options]
  * @returns {string} Markup HTML5 semantik untuk halaman refleksi mandiri.
  */
@@ -155,6 +179,9 @@ export function ReflectionView({
   recommendation = null,
   previewZoneId = null,
   unansweredErrorIds = [],
+  soundEnabled = false,
+  timerSnapshot = null,
+  actionPlanState = null,
 } = {}) {
   const totalItems = REFLECTION_ITEMS.length;
   const answeredCount = countAnsweredItems(answers);
@@ -251,9 +278,15 @@ export function ReflectionView({
     `;
   }).join('');
 
+  const safeActionPlan = actionPlanState || { selectedIds: [], feedbackCode: null };
+  const hasCompleteResult = Boolean(result && result.isComplete);
+  const hasAvailableRecommendation = Boolean(
+    effectiveRecommendation && effectiveRecommendation.isAvailable,
+  );
+
   return `
     <div class="page-shell">
-      ${SiteHeader({ activeView: 'reflection' })}
+      ${SiteHeader({ activeView: 'reflection', soundEnabled })}
 
       <main id="main-content" class="home-main reflection-main">
         <div class="container reflection-stack">
@@ -359,11 +392,30 @@ export function ReflectionView({
             ${ScoreSummaryCard(result)}
           </div>
 
+          <div id="micro-break-slot">
+            ${hasCompleteResult ? MicroBreakTimer(timerSnapshot) : ''}
+          </div>
+
           <div id="psychoeducation-slot">
             ${PsychoeducationSection({
               recommendation: effectiveRecommendation,
               previewZoneId,
             })}
+          </div>
+
+          <div id="action-plan-slot">
+            ${
+              hasAvailableRecommendation
+                ? `${ActionPlanBuilder({
+                    recommendation: effectiveRecommendation,
+                    selectedIds: safeActionPlan.selectedIds,
+                    feedbackCode: safeActionPlan.feedbackCode,
+                  })}${PrintReportAppendix({
+                    recommendation: effectiveRecommendation,
+                    selectedIds: safeActionPlan.selectedIds,
+                  })}`
+                : ''
+            }
           </div>
         </div>
       </main>

@@ -2406,11 +2406,895 @@ h4:focus:not(:focus-visible),
   color: var(--color-text-secondary);
 }
 
+/* 11d. Fitur #6 — Sakelar Audio, Grafik SVG, Jeda Mikro, Rencana 72 Jam, Privasi & Bagikan */
+.header-utilities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.sound-toggle:hover {
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-accent-border);
+  color: var(--color-text-primary);
+}
+
+.sound-toggle.is-active,
+.sound-toggle[aria-pressed='true'] {
+  background-color: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+  font-weight: 700;
+}
+
+.sound-toggle__icon {
+  flex-shrink: 0;
+}
+
+/* Grafik Profil Tiga Dimensi SVG */
+.dimension-chart {
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  min-width: 0;
+}
+
+.dimension-chart__header {
+  margin-bottom: var(--space-3);
+}
+
+.dimension-chart__canvas {
+  width: 100%;
+  overflow: hidden;
+}
+
+.dimension-chart__svg {
+  display: block;
+  width: 100%;
+  max-width: 34rem;
+  height: auto;
+  margin-inline: auto;
+}
+
+.dimension-chart__bar {
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dimension-chart__caption {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* Modul Interaktif Jeda Mikro 90 Detik */
+.micro-break-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+  animation: usp-fade-up 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.micro-break__header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.micro-break__title {
+  font-size: var(--font-size-h2);
+  font-weight: 700;
+  line-height: var(--line-height-tight);
+  color: var(--color-text-primary);
+}
+
+.micro-break__lead {
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.micro-break__layout {
+  margin-top: var(--space-5);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+  align-items: center;
+}
+
+.micro-break__visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.micro-break__ring-wrap {
+  position: relative;
+  width: 8.75rem;
+  height: 8.75rem;
+  display: grid;
+  place-items: center;
+}
+
+.micro-break__halo {
+  position: absolute;
+  inset: 0.35rem;
+  border-radius: 50%;
+  background-color: var(--color-accent-soft);
+  opacity: 0.45;
+  transform: scale(0.95);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.micro-break-card.is-running .micro-break__halo {
+  animation: micro-break-breathe 6s ease-in-out infinite;
+}
+
+@keyframes micro-break-breathe {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.38;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 0.72;
+  }
+}
+
+.micro-break__ring {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+
+.micro-break__ring-progress {
+  transition: stroke-dashoffset 240ms linear;
+}
+
+.micro-break__clock {
+  position: relative;
+  z-index: 2;
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1875rem;
+  text-align: center;
+}
+
+.micro-break__ring-wrap > * {
+  grid-area: 1 / 1;
+}
+
+.micro-break__time {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.micro-break__status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.micro-break__status-badge--running {
+  background-color: var(--color-accent-soft);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent-text);
+}
+
+.micro-break__status-badge--paused {
+  background-color: var(--color-notice-badge-bg);
+  border-color: var(--color-notice-border);
+  color: var(--color-notice-heading);
+}
+
+.micro-break__status-badge--completed {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.micro-break__bar {
+  max-width: 14rem;
+}
+
+.micro-break__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.micro-break__active-guide {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+}
+
+.micro-break__phase-badge {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.micro-break__guidance-text {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--color-text-primary);
+}
+
+.micro-break__complete-banner {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-accent-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.micro-break__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.micro-break__btn {
+  flex: 1 1 6.5rem;
+  width: auto;
+  min-width: 0;
+}
+
+.micro-break__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.micro-break__phases {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+.micro-break__phase-item {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.micro-break__phase-item.is-active {
+  background-color: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.micro-break__phase-item.is-done {
+  border-color: var(--color-accent-border);
+}
+
+.micro-break__phase-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.micro-break__phase-range {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-accent-text);
+}
+
+.micro-break__phase-title {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.micro-break__phase-tag {
+  margin-left: auto;
+  padding: 0.0625rem var(--space-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.micro-break__phase-text {
+  font-size: var(--font-size-xs);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.micro-break__reference-note {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--color-border-strong);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+/* Penyusun Rencana Pemulihan 72 Jam */
+.action-plan-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  animation: usp-fade-up 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.action-plan-picker,
+.action-plan-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.action-plan-picker__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.action-plan-picker__lead {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.action-plan-counter-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.action-plan-counter {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-accent-text);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.action-plan-range-hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.action-plan-feedback {
+  display: none;
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-accent-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.action-plan-feedback.is-visible {
+  display: block;
+}
+
+.action-plan-feedback.is-error {
+  background-color: var(--color-validation-bg);
+  border-color: var(--color-validation-border);
+  border-left: 4px solid var(--color-validation-accent);
+  color: var(--color-validation-text);
+}
+
+.plan-picker-list {
+  margin-top: var(--space-4);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+.plan-picker-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.plan-picker-item:hover {
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-accent-border);
+}
+
+.plan-picker-item.is-selected {
+  background-color: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.plan-picker-item__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.plan-picker-item__source {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.plan-picker-item__badge {
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.plan-picker-item.is-selected .plan-picker-item__badge {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.plan-picker-item__title {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--color-text-primary);
+  overflow-wrap: break-word;
+}
+
+.plan-picker-item__desc {
+  font-size: var(--font-size-xs);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.action-plan-card {
+  border-top: 4px solid var(--color-accent);
+}
+
+.action-plan-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.action-plan-card__count-tag {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-accent-text);
+}
+
+.action-plan-card__title {
+  font-size: var(--font-size-h2);
+  font-weight: 700;
+  line-height: var(--line-height-tight);
+  color: var(--color-text-primary);
+}
+
+.action-plan-card__disclaimer {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-notice-bg);
+  border: 1px solid var(--color-notice-border);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  color: var(--color-notice-heading);
+}
+
+.plan-selected-list {
+  margin-top: var(--space-5);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.plan-selected-item {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  min-width: 0;
+  animation: usp-fade-up 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.plan-selected-item__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.plan-selected-item__title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.plan-selected-item__source {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-accent-text);
+  margin-bottom: 0.125rem;
+}
+
+.plan-selected-item__title {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--color-text-primary);
+  overflow-wrap: break-word;
+}
+
+.plan-selected-item__remove {
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-xs);
+}
+
+.plan-selected-item__desc {
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.action-plan-empty {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-subtle);
+  border: 1px dashed var(--color-border-strong);
+}
+
+.action-plan-empty__title {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.action-plan-empty__text {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-xs);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.action-plan-guide {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.action-plan-guide__title {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.action-plan-guide__list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.action-plan-guide__item {
+  position: relative;
+  padding-left: var(--space-4);
+  font-size: var(--font-size-xs);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.action-plan-guide__item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background-color: var(--color-accent);
+}
+
+.action-plan-card__actions {
+  margin-top: var(--space-5);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.action-plan-print-hint {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* Lencana Privasi & Bagikan Tautan Aman */
+.privacy-badge {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-border);
+  min-width: 0;
+}
+
+.privacy-badge--compact {
+  margin-top: var(--space-4);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+}
+
+.privacy-badge__icon {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent-border);
+}
+
+.privacy-badge__body {
+  min-width: 0;
+}
+
+.privacy-badge__title {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-accent-text);
+}
+
+.privacy-badge__note {
+  margin-top: 0.1875rem;
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.privacy-badge__compact-text {
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  color: var(--color-accent-text);
+  overflow-wrap: break-word;
+}
+
+.privacy-badge__compact-sep {
+  margin-inline: var(--space-1);
+}
+
+.share-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.share-box__btn {
+  max-width: 100%;
+}
+
+.share-box__hint {
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.share-feedback {
+  display: none;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-accent-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.share-feedback.is-visible {
+  display: block;
+}
+
+.share-feedback.is-fallback {
+  background-color: var(--color-notice-bg);
+  border-color: var(--color-notice-border);
+  color: var(--color-notice-heading);
+}
+
+.share-manual-box {
+  width: 100%;
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-strong);
+}
+
+.share-manual-box__label {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-1);
+}
+
+.share-manual-input {
+  width: 100%;
+  min-height: 2.375rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: var(--font-size-xs);
+}
+
+/* Elemen khusus cetak (disembunyikan di layar) */
+.print-only-header,
+.print-only-section,
+.action-plan-empty__print {
+  display: none;
+}
+
+/* Animasi Mikro 150–300ms */
+@keyframes usp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-card,
+.disclaimer-card,
+.action-card,
+.summary-card,
+.psycho-zone-card,
+.dimension-strategies,
+.other-zones-card,
+.resources-section,
+.transparency-card,
+.bibliography-card {
+  animation: usp-fade-up 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* 12. Footer Ringkas */
 .site-footer {
   border-top: 1px solid var(--color-border);
   background-color: var(--color-surface);
-  padding-block: var(--space-5);
+  padding-block: var(--space-6);
+}
+
+.site-footer__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.site-footer__utility {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .site-footer__text {
@@ -2472,8 +3356,25 @@ h4:focus:not(:focus-visible),
   .other-zones-card,
   .resources-section,
   .transparency-card,
-  .bibliography-card {
+  .bibliography-card,
+  .micro-break-card,
+  .action-plan-picker,
+  .action-plan-card {
     padding: var(--space-8);
+  }
+
+  .micro-break__layout {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .plan-picker-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .site-footer__utility {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: start;
   }
 
   .dimension-tip-card {
@@ -2522,6 +3423,10 @@ h4:focus:not(:focus-visible),
   .transparency-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .micro-break__phases {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 900px) {
@@ -2540,8 +3445,515 @@ h4:focus:not(:focus-visible),
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .micro-break__halo {
+    transform: none !important;
+  }
+}
+
+/* 15. Gaya Cetak / Simpan PDF — Optimasi Pagination A4 Maksimal 2 Halaman */
+@page {
+  size: A4 portrait;
+  margin: 12mm 14mm;
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background-color: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  body {
+    font-size: 9.5pt;
+    line-height: 1.35;
+  }
+
+  /* Normalisasi pembungkus luar agar tidak memicu fragmentasi flex/min-height di Chromium */
+  #app,
+  .page-shell,
+  main,
+  .home-main,
+  .reflection-main,
+  .container,
+  .reflection-stack,
+  #reflection-summary-slot,
+  #action-plan-slot,
+  .action-plan-section,
+  .print-only-section {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-width: 100% !important;
+    width: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+
+  .skip-link,
+  .site-header,
+  .site-footer,
+  .reflection-nav,
+  .reflection-intro,
+  .progress-card,
+  #reflection-form,
+  #micro-break-slot,
+  #psychoeducation-slot,
+  .action-plan-picker,
+  .summary-card__actions,
+  .action-plan-card__actions,
+  .action-plan-print-hint,
+  .action-plan-empty__screen,
+  .plan-selected-item__remove,
+  .share-feedback,
+  .share-manual-box,
+  .privacy-badge--compact,
+  button {
+    display: none !important;
+  }
+
+  /* Pembungkus besar tetap boleh dipecah agar tidak mendorong seluruh blok ke halaman berikutnya */
+  #reflection-summary-slot,
+  #action-plan-slot,
+  .summary-card,
+  .action-plan-card,
+  .print-bibliography-box {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  /* Judul & header tetap menyatu dengan konten berikutnya */
+  .print-only-header,
+  .summary-card__title,
+  .dimension-chart__header,
+  .action-plan-card__title,
+  .action-plan-guide__title,
+  .print-section-title {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /* Blok atomik kecil yang dijaga keutuhannya */
+  .summary-metrics,
+  .summary-explanation,
+  .dimension-chart,
+  .plan-selected-item,
+  .action-plan-empty,
+  .action-plan-guide,
+  .print-disclaimer-box,
+  .print-apa7-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Pemisahan terkontrol Halaman 1 (Ringkasan + SVG) dan Halaman 2 (Rencana 72 Jam + Disclaimer + APA 7) */
+  #action-plan-section {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  /* HALAMAN 1: Header Cetak, Ringkasan Skor, Grafik Profil Tiga Dimensi SVG */
+  .print-only-header {
+    display: block !important;
+    padding-bottom: 5pt;
+    border-bottom: 1.5pt solid #2c5e56;
+    margin-bottom: 8pt;
+  }
+
+  .print-only-header__sub {
+    font-size: 8.5pt;
+    font-weight: 600;
+    color: #2c5e56;
+    margin-bottom: 2pt;
+  }
+
+  .print-only-header__title {
+    font-size: 13.5pt;
+    font-weight: 700;
+    line-height: 1.22;
+    color: #111111;
+  }
+
+  .summary-card {
+    padding: 10pt 12pt !important;
+    border: 1pt solid #99a8a3;
+    border-top: 3pt solid #2c5e56;
+    border-radius: 6pt;
+    background-color: #ffffff;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+
+  .summary-card--attention {
+    border-top-color: #a6762b;
+  }
+
+  .summary-card--high-load {
+    border-top-color: #9c4d3a;
+  }
+
+  .summary-card__top {
+    margin-bottom: 7pt;
+  }
+
+  .summary-card__eyebrow {
+    font-size: 7.5pt;
+    padding: 1.5pt 6pt;
+    margin-bottom: 3pt;
+  }
+
+  .summary-card__title {
+    font-size: 11.5pt;
+    line-height: 1.25;
+  }
+
+  .summary-metrics {
+    display: grid !important;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
+    gap: 8pt;
+  }
+
+  .summary-metric {
+    padding: 7pt 9pt;
+    border-radius: 5pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .summary-metric__label {
+    font-size: 7.5pt;
+    margin-bottom: 2pt;
+  }
+
+  .summary-metric__number {
+    font-size: 20pt;
+    line-height: 1.05;
+  }
+
+  .summary-metric__max {
+    font-size: 9pt;
+  }
+
+  .summary-zone__label {
+    font-size: 11.5pt;
+    line-height: 1.25;
+  }
+
+  .summary-zone__range {
+    font-size: 8.5pt;
+    margin-top: 1.5pt;
+  }
+
+  .summary-explanation {
+    margin-top: 8pt;
+    padding: 7pt 9pt;
+    border-radius: 5pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .summary-explanation__text {
+    font-size: 9pt;
+    line-height: 1.35;
+  }
+
+  .summary-explanation__note {
+    margin-top: 5pt;
+    padding-top: 5pt;
+    font-size: 8pt;
+    line-height: 1.32;
+  }
+
+  .summary-dimensions {
+    margin-top: 8pt;
+  }
+
+  .dimension-chart {
+    padding: 8pt 10pt;
+    border-radius: 5pt;
+    background-color: #f6f8f7;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .dimension-chart__header {
+    margin-bottom: 4pt;
+  }
+
+  .summary-dimensions__title {
+    font-size: 10pt;
+    line-height: 1.25;
+  }
+
+  .summary-dimensions__hint {
+    font-size: 8pt;
+    margin-top: 1.5pt;
+  }
+
+  .dimension-chart__canvas {
+    text-align: center;
+  }
+
+  .dimension-chart__svg {
+    display: block;
+    width: auto !important;
+    max-width: 100% !important;
+    max-height: 62mm !important;
+    height: auto !important;
+    margin-inline: auto;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .dimension-chart__bar {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .dimension-chart__caption {
+    margin-top: 3pt;
+    font-size: 8pt;
+  }
+
+  /* HALAMAN 2: Kartu Rencana 72 Jam, Disclaimer Non-Diagnosis, Daftar Pustaka APA 7 */
+  .action-plan-card {
+    padding: 9pt 11pt !important;
+    border: 1pt solid #99a8a3;
+    border-top: 3pt solid #2c5e56;
+    border-radius: 6pt;
+    background-color: #ffffff;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+
+  .action-plan-card__top {
+    margin-bottom: 4pt;
+  }
+
+  .zone-status-badge--primary {
+    font-size: 7.5pt;
+    padding: 1.5pt 7pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .action-plan-card__count-tag {
+    font-size: 8pt;
+  }
+
+  .action-plan-card__title {
+    font-size: 11.5pt;
+    line-height: 1.22;
+  }
+
+  .action-plan-card__disclaimer {
+    margin-top: 5pt;
+    padding: 5pt 8pt;
+    font-size: 8.25pt;
+    line-height: 1.3;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .plan-selected-list {
+    display: block !important;
+    margin-top: 6pt;
+  }
+
+  .plan-selected-item {
+    padding: 5.5pt 8pt;
+    margin-bottom: 5.5pt;
+    border-radius: 4pt;
+    background-color: #f6f8f7;
+    border: 0.75pt solid #c9d4cf;
+    box-shadow: none !important;
+    animation: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .plan-selected-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .plan-selected-item__header {
+    gap: 6pt;
+  }
+
+  .plan-selected-item__title-wrap {
+    gap: 6pt;
+  }
+
+  .strategy-item__index {
+    width: 14pt;
+    height: 14pt;
+    font-size: 7.5pt;
+    margin-top: 1pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .plan-selected-item__source {
+    font-size: 7.5pt;
+    margin-bottom: 0;
+  }
+
+  .plan-selected-item__title {
+    font-size: 9.25pt;
+    line-height: 1.25;
+  }
+
+  .plan-selected-item__desc {
+    margin-top: 2pt;
+    margin-bottom: 3pt;
+    font-size: 8.25pt;
+    line-height: 1.28;
+  }
+
+  .strategy-steps {
+    display: block !important;
+  }
+
+  .strategy-steps__item {
+    padding-left: 9pt;
+    margin-bottom: 1.5pt;
+    font-size: 8pt;
+    line-height: 1.28;
+  }
+
+  .strategy-steps__item:last-child {
+    margin-bottom: 0;
+  }
+
+  .strategy-steps__item::before {
+    top: 0.48em;
+    width: 3pt;
+    height: 3pt;
+  }
+
+  .action-plan-empty {
+    margin-top: 6pt;
+    padding: 7pt 9pt;
+    border-radius: 4pt;
+    border: 0.75pt dashed #99a8a3;
+    background-color: #f7f9f8;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .action-plan-empty__print {
+    display: block !important;
+    font-size: 9pt;
+    line-height: 1.35;
+    color: #222222;
+    font-style: italic;
+  }
+
+  .action-plan-guide {
+    margin-top: 6pt;
+    padding-top: 5pt;
+    border-top: 0.75pt solid #c9d4cf;
+  }
+
+  .action-plan-guide__title {
+    font-size: 8.75pt;
+    margin-bottom: 2.5pt;
+  }
+
+  .action-plan-guide__list {
+    display: block !important;
+  }
+
+  .action-plan-guide__item {
+    padding-left: 9pt;
+    margin-bottom: 1.5pt;
+    font-size: 8pt;
+    line-height: 1.28;
+  }
+
+  .action-plan-guide__item:last-child {
+    margin-bottom: 0;
+  }
+
+  .action-plan-guide__item::before {
+    top: 0.48em;
+    width: 3pt;
+    height: 3pt;
+  }
+
+  .print-only-section {
+    display: block !important;
+    margin-top: 7pt !important;
+  }
+
+  .print-disclaimer-box {
+    padding: 6pt 9pt;
+    margin-bottom: 7pt;
+    border: 0.75pt solid #c5b493;
+    border-left: 3pt solid #8a6020;
+    border-radius: 4pt;
+    background-color: #fbf7ef;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-bibliography-box {
+    padding: 7pt 9pt;
+    border: 0.75pt solid #b5c2bd;
+    border-radius: 4pt;
+    background-color: #ffffff;
+  }
+
+  .print-section-title {
+    font-size: 9.75pt;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #111111;
+    margin-bottom: 2.5pt;
+  }
+
+  .print-section-text,
+  .print-section-note {
+    font-size: 8.25pt;
+    line-height: 1.32;
+    color: #222222;
+  }
+
+  .print-apa7-list {
+    display: block !important;
+    margin-top: 4pt;
+    padding-left: 14pt;
+  }
+
+  .print-apa7-item {
+    font-size: 8pt;
+    line-height: 1.32;
+    margin-bottom: 3pt;
+    color: #111111;
+    overflow-wrap: anywhere;
+  }
+
+  .print-apa7-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .print-apa7-item .apa7-doi-link {
+    color: #1c443d;
+    text-decoration: underline;
+  }
+
+  .print-apa7-item .external-link__icon,
+  .print-apa7-item .sr-only {
+    display: none !important;
   }
 }

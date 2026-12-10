@@ -175,11 +175,16 @@ function renderSupportServiceCard(service) {
  *     isComplete: boolean,
  *     zoneId?: string | null,
  *     zoneLabel?: string | null
- *   } | null
+ *   } | null,
+ *   soundEnabled?: boolean
  * }} [options]
  * @returns {string}
  */
-export function ResourcesView({ highlightRefId = null, reflectionProgress = null } = {}) {
+export function ResourcesView({
+  highlightRefId = null,
+  reflectionProgress = null,
+  soundEnabled = false,
+} = {}) {
   const dict = getTranslations();
   const indonesiaServices = getSupportServicesByCategory(SUPPORT_CATEGORY.INDONESIA);
   const globalServices = getSupportServicesByCategory(SUPPORT_CATEGORY.GLOBAL);
@@ -266,7 +271,7 @@ export function ResourcesView({ highlightRefId = null, reflectionProgress = null
 
   return `
     <div class="page-shell">
-      ${SiteHeader({ activeView: 'resources' })}
+      ${SiteHeader({ activeView: 'resources', soundEnabled })}
 
       <main id="main-content" class="home-main resources-main">
         <div class="container reflection-stack">

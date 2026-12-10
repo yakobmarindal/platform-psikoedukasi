@@ -1,16 +1,36 @@
 import { getLanguage, t } from '../i18n/i18n.js';
 
+function renderSoundIcon(isEnabled) {
+  if (isEnabled) {
+    return `
+      <svg class="sound-toggle__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+        <path d="M11 5L6 9H3V15H6L11 19V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+        <path d="M15.5 8.5C16.5 9.5 17 10.7 17 12C17 13.3 16.5 14.5 15.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        <path d="M18.5 6C20.1 7.6 21 9.7 21 12C21 14.3 20.1 16.4 18.5 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+    `;
+  }
+  return `
+    <svg class="sound-toggle__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+      <path d="M11 5L6 9H3V15H6L11 19V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+      <path d="M16 9L21 15M21 9L16 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+    </svg>
+  `;
+}
+
 /**
  * Merender tautan skip-link dan header aplikasi bersama yang mencakup
- * identitas platform, navigasi tiga tampilan, serta pengalih bahasa ID | EN aksesibel.
+ * identitas platform, navigasi tiga tampilan, sakelar audio opsional,
+ * serta pengalih bahasa ID | EN aksesibel.
  *
- * @param {{ activeView: 'home' | 'reflection' | 'resources' }} options
+ * @param {{ activeView: 'home' | 'reflection' | 'resources', soundEnabled?: boolean }} options
  * @returns {string}
  */
-export function SiteHeader({ activeView }) {
+export function SiteHeader({ activeView, soundEnabled = false } = {}) {
   const currentLang = getLanguage();
   const isId = currentLang === 'id';
   const isEn = currentLang === 'en';
+  const isSoundOn = Boolean(soundEnabled);
 
   const navItems = [
     { view: 'home', label: t('common.nav.home') },
@@ -67,32 +87,48 @@ export function SiteHeader({ activeView }) {
             ${navButtonsMarkup}
           </nav>
 
-          <div
-            class="lang-switcher"
-            role="group"
-            aria-label="${t('common.languageSwitcher.groupLabel')}"
-          >
+          <div class="header-utilities">
             <button
               type="button"
-              id="lang-btn-id"
-              class="lang-switcher__btn ${isId ? 'is-active' : ''}"
-              data-lang-switch="id"
-              aria-pressed="${isId ? 'true' : 'false'}"
-              aria-label="${t('common.languageSwitcher.idLabel')}"
+              id="sound-toggle-btn"
+              class="sound-toggle ${isSoundOn ? 'is-active' : ''}"
+              data-action="toggle-sound"
+              aria-pressed="${isSoundOn ? 'true' : 'false'}"
+              aria-label="${t(isSoundOn ? 'common.soundToggle.ariaOn' : 'common.soundToggle.ariaOff')}"
             >
-              ID
+              ${renderSoundIcon(isSoundOn)}
+              <span class="sound-toggle__label">
+                ${t(isSoundOn ? 'common.soundToggle.labelOn' : 'common.soundToggle.labelOff')}
+              </span>
             </button>
-            <span class="lang-switcher__divider" aria-hidden="true">|</span>
-            <button
-              type="button"
-              id="lang-btn-en"
-              class="lang-switcher__btn ${isEn ? 'is-active' : ''}"
-              data-lang-switch="en"
-              aria-pressed="${isEn ? 'true' : 'false'}"
-              aria-label="${t('common.languageSwitcher.enLabel')}"
+
+            <div
+              class="lang-switcher"
+              role="group"
+              aria-label="${t('common.languageSwitcher.groupLabel')}"
             >
-              EN
-            </button>
+              <button
+                type="button"
+                id="lang-btn-id"
+                class="lang-switcher__btn ${isId ? 'is-active' : ''}"
+                data-lang-switch="id"
+                aria-pressed="${isId ? 'true' : 'false'}"
+                aria-label="${t('common.languageSwitcher.idLabel')}"
+              >
+                ID
+              </button>
+              <span class="lang-switcher__divider" aria-hidden="true">|</span>
+              <button
+                type="button"
+                id="lang-btn-en"
+                class="lang-switcher__btn ${isEn ? 'is-active' : ''}"
+                data-lang-switch="en"
+                aria-pressed="${isEn ? 'true' : 'false'}"
+                aria-label="${t('common.languageSwitcher.enLabel')}"
+              >
+                EN
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -101,14 +137,90 @@ export function SiteHeader({ activeView }) {
 }
 
 /**
- * Merender footer ringkas platform sesuai bahasa aktif.
+ * Merender lencana privasi dan kotak Bagikan Tautan Platform pada footer.
  *
  * @returns {string}
  */
 export function SiteFooter() {
   return `
     <footer class="site-footer">
-      <div class="container">
+      <div class="container site-footer__inner">
+        <div class="site-footer__utility">
+          <div id="footer-privacy-badge" class="privacy-badge">
+            <span class="privacy-badge__icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false">
+                <path
+                  d="M12 3L4 6.5V12C4 16.9 7.4 20.8 12 22C16.6 20.8 20 16.9 20 12V6.5L12 3Z"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M9 12.2L11 14.2L15.2 10"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+            <div class="privacy-badge__body">
+              <p class="privacy-badge__title">${t('common.privacy.badgeTitle')}</p>
+              <p class="privacy-badge__note">${t('common.privacy.badgeScopeNote')}</p>
+            </div>
+          </div>
+
+          <div id="footer-share-box" class="share-box">
+            <button
+              type="button"
+              id="footer-share-btn"
+              class="btn-ghost share-box__btn"
+              data-action="share-platform"
+              data-share-scope="footer"
+              aria-label="${t('common.share.buttonAria')}"
+            >
+              <svg
+                class="btn-icon"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M15 8L19 12M19 12L15 16M19 12H9C6.8 12 5 13.8 5 16V18"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>${t('common.share.buttonLabel')}</span>
+            </button>
+            <p class="share-box__hint">${t('common.share.privacyHint')}</p>
+            <div
+              id="footer-share-feedback"
+              class="share-feedback"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            ></div>
+            <div id="footer-share-manual" class="share-manual-box" hidden>
+              <label class="share-manual-box__label" for="footer-share-input">
+                ${t('common.share.manualLabel')}
+              </label>
+              <input
+                type="text"
+                id="footer-share-input"
+                class="share-manual-input"
+                readonly
+                value=""
+              />
+            </div>
+          </div>
+        </div>
+
         <p class="site-footer__text">${t('common.footerText')}</p>
       </div>
     </footer>

@@ -59,6 +59,50 @@ export const id = {
     externalLinkSrOnly: '(membuka situs eksternal di tab baru)',
     footerText:
       'Platform Asesmen Mandiri & Psikoedukasi Interaktif · Fokus Awal: Stres dan Burnout Akademik Mahasiswa',
+    soundToggle: {
+      labelOn: 'Suara: Aktif',
+      labelOff: 'Suara: Mati',
+      ariaOn: 'Efek suara lembut aktif. Tekan untuk mematikan.',
+      ariaOff: 'Efek suara lembut nonaktif. Tekan untuk mengaktifkan.',
+      announcedOn: 'Efek suara lembut diaktifkan.',
+      announcedOff: 'Efek suara lembut dimatikan.',
+      unsupported: 'Peramban ini tidak mendukung Web Audio API sehingga efek suara tetap nonaktif.',
+    },
+    privacy: {
+      badgeTitle: '100% Diproses di Perangkat Anda — Tanpa Pelacakan',
+      badgeScopeNote:
+        'Jawaban refleksi, skor, dan rencana 72 jam diproses di memori sesi peramban tanpa kode analitik, pelacak, cookie aplikasi, atau pengiriman ke server. Catatan: log akses standar tingkat hosting berada di luar kode aplikasi.',
+      shortScope: 'Diproses di memori sesi peramban tanpa pelacak aplikasi.',
+    },
+    share: {
+      buttonLabel: 'Bagikan Tautan Platform',
+      buttonAria: 'Salin tautan umum platform tanpa menyertakan skor atau jawaban pribadi',
+      inviteText:
+        'Kenali pengalaman stres dan burnout akademik secara reflektif dan edukatif melalui Platform Asesmen Mandiri & Psikoedukasi Interaktif:',
+      privacyHint:
+        'Hanya menyalin URL publik platform & ajakan umum (tanpa skor, jawaban, atau rencana pribadi).',
+      copiedSuccess:
+        'Tautan platform berhasil disalin ke papan klip tanpa menyertakan data pribadi Anda.',
+      copyFallback:
+        'Penyalinan otomatis tidak tersedia di peramban ini. Anda dapat memilih dan menyalin tautan di bawah secara manual.',
+      manualLabel: 'Salin tautan platform secara manual:',
+    },
+    print: {
+      buttonLabel: 'Cetak / Simpan PDF',
+      buttonAria:
+        'Buka dialog cetak peramban untuk mencetak atau menyimpan laporan refleksi sebagai PDF',
+      dialogHint:
+        'Membuka dialog cetak peramban (Anda dapat memilih opsi Simpan sebagai PDF bila tersedia).',
+      reportTitle: 'Ringkasan Refleksi Mandiri & Rencana Pemulihan 72 Jam',
+      reportSubtitle:
+        'Platform Asesmen Mandiri & Psikoedukasi Interaktif · Dokumen Edukatif Non-Diagnosis',
+      disclaimerHeading: 'Disclaimer Non-Diagnosis',
+      disclaimerBody:
+        'Dokumen ini merupakan ringkasan refleksi mandiri dan rencana tindakan edukatif pribadi, bukan hasil pemeriksaan klinis, bukan instrumen psikometri terstandar, bukan diagnosis psikologis, dan bukan pengganti konsultasi dengan tenaga profesional kesehatan mental.',
+      bibliographyHeading: 'Daftar Pustaka Relevan (APA 7)',
+      bibliographyNote:
+        'Daftar pustaka berikut memuat referensi kanonis APA 7 yang relevan dengan zona refleksi dan strategi pada dokumen ini.',
+    },
   },
 
   home: {
@@ -178,6 +222,107 @@ export const id = {
       dimensionsHint: 'Rentang tiap dimensi 0–9 (penjumlahan deskriptif non-klinis).',
       dimensionValue: '{score} dari {max}',
       resetButton: 'Ulangi Refleksi',
+    },
+    chart: {
+      heading: 'Profil Tiga Dimensi Refleksi',
+      subtitle: 'Visualisasi perbandingan sub-skor tiga dimensi pada skala deskriptif 0–9 (non-klinis).',
+      ariaSummary:
+        'Grafik batang horizontal profil tiga dimensi refleksi: {academicLabel} {academicScore} dari {max}, {energyLabel} {energyScore} dari {max}, {focusLabel} {focusScore} dari {max}.',
+      scaleLabel: 'Skala sub-skor per dimensi (0 hingga 9)',
+      scoreShort: '{score} / {max}',
+    },
+    microBreak: {
+      eyebrow: 'Praktik Singkat · Edukatif Non-Klinis',
+      heading: 'Jeda Mikro 90 Detik',
+      lead: 'Luangkan 90 detik untuk berhenti sejenak sebelum meninjau materi psikoedukasi atau melanjutkan aktivitas akademik.',
+      timeAria: 'Sisa waktu jeda mikro',
+      progressLabel: 'Progres jeda mikro 90 detik',
+      controlsLabel: 'Kontrol timer jeda mikro 90 detik',
+      startButton: 'Mulai',
+      resumeButton: 'Lanjutkan',
+      restartButton: 'Mulai Lagi',
+      pauseButton: 'Jeda',
+      resetButton: 'Ulangi',
+      status: {
+        idle: 'Siap dimulai',
+        running: 'Sedang berlangsung',
+        paused: 'Dijeda',
+        completed: 'Selesai',
+      },
+      phaseBadge: 'Fase {number} dari 3 · Detik {range}',
+      activeMarker: 'Aktif',
+      phases: [
+        {
+          range: '00–30',
+          title: 'Arahkan Perhatian',
+          guidance: 'Berhenti sejenak dan arahkan perhatian pada kondisi sekitar.',
+        },
+        {
+          range: '30–60',
+          title: 'Longgarkan Ketegangan',
+          guidance:
+            'Lepaskan ketegangan aktivitas secara nyaman tanpa memaksakan gerakan atau pola napas tertentu.',
+        },
+        {
+          range: '60–90',
+          title: 'Pilih Langkah Kecil',
+          guidance: 'Tentukan satu langkah kecil yang realistis untuk dilanjutkan.',
+        },
+      ],
+      completionMessage:
+        'Jeda mikro 90 detik selesai. Anda dapat kembali melanjutkan aktivitas secara bertahap sesuai ritme yang terasa nyaman.',
+      announcements: {
+        started: 'Jeda mikro 90 detik dimulai. Fase 1 dari 3.',
+        resumed: 'Jeda mikro dilanjutkan.',
+        paused: 'Jeda mikro dijeda pada {time}.',
+        reset: 'Jeda mikro diatur ulang ke 01:30.',
+        phaseChanged: 'Memasuki fase {number} dari 3: {guidance}',
+        completed: 'Jeda mikro 90 detik selesai.',
+      },
+      referenceNoteBefore:
+        'Aktivitas ini adalah praktik refleksi dan jeda edukatif, bukan terapi klinis maupun pengobatan. Gagasan umum mengenai jeda singkat dan strategi pengelolaan stres mahasiswa merujuk pada literatur umum ',
+      referenceNoteAfter:
+        '; panduan 90 detik ini merupakan adaptasi edukatif aplikasi, bukan protokol spesifik yang diuji langsung oleh kedua penelitian tersebut.',
+    },
+    actionPlan: {
+      eyebrow: 'Rencana Tindakan Mandiri · 72 Jam',
+      heading: 'Penyusun Rencana Pemulihan 72 Jam',
+      lead: 'Pilih 1 hingga 3 strategi coping dari kartu psikoedukasi yang tampil pada hasil refleksi Anda untuk menyusun kartu rencana pribadi selama 72 jam ke depan.',
+      counterText: '{count}/{max} strategi dipilih',
+      rangeHint:
+        'Minimum {min}, maksimum {max} strategi. Pilihan disimpan hanya di memori sesi saat ini.',
+      pickerGroupLabel: 'Pilih 1 sampai 3 strategi untuk rencana 72 jam',
+      sourceZoneTag: 'Strategi Zona Anda',
+      sourceDimensionTag: 'Dimensi · {dimension}',
+      selectAction: 'Pilih',
+      selectedAction: 'Dipilih',
+      removeButton: 'Hapus',
+      removeButtonAria: 'Hapus strategi {title} dari rencana 72 jam',
+      clearButton: 'Kosongkan Pilihan',
+      feedback: {
+        added: 'Strategi ditambahkan ({count}/{max} strategi dipilih).',
+        removed: 'Strategi dihapus ({count}/{max} strategi dipilih).',
+        limitReached:
+          'Batas maksimal 3 strategi telah tercapai. Hapus salah satu pilihan terlebih dahulu untuk mengganti strategi.',
+        invalidStrategy: 'Strategi tidak tersedia pada hasil refleksi saat ini.',
+        cleared: 'Seluruh pilihan rencana 72 jam dikosongkan.',
+      },
+      card: {
+        title: 'Kartu Rencana Pemulihan 72 Jam',
+        timeframeBadge: 'Ruang Waktu: 72 Jam ke Depan',
+        disclaimer:
+          'Kartu ini merupakan rencana tindakan mandiri yang bersifat edukatif, bukan rencana terapi medis dan tidak menjamin pemulihan kondisi psikologis tertentu.',
+        emptyTitle: 'Belum ada strategi yang dipilih',
+        emptyText:
+          'Pilih minimal 1 dan maksimal 3 strategi pada daftar di atas agar muncul pada Kartu Rencana Pemulihan 72 Jam Anda.',
+        emptyPrintNote: 'Belum ada strategi yang dipilih saat dokumen ini dicetak.',
+        guideHeading: 'Petunjuk Singkat Penggunaan Rencana',
+        guideItems: [
+          'Mulai dari satu langkah paling kecil dalam 24 jam pertama sesuai kapasitas energi Anda hari ini.',
+          'Sesuaikan ulang langkah secara fleksibel bila jadwal kuliah berubah tanpa menyalahkan diri sendiri.',
+          'Bila tekanan terasa berat atau berkepanjangan, pertimbangkan menghubungi konseling kampus atau layanan bantuan resmi.',
+        ],
+      },
     },
   },
 

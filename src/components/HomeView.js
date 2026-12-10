@@ -6,9 +6,11 @@ export const REFLECTION_PREP_MESSAGE =
 
 /**
  * Merender halaman Beranda & Disclaimer Etis (Fitur Inti #1).
+ *
+ * @param {{ soundEnabled?: boolean }} [options]
  * @returns {string} Markup HTML5 semantik untuk halaman beranda.
  */
-export function HomeView() {
+export function HomeView({ soundEnabled = false } = {}) {
   const dict = getTranslations();
   const disclaimerItemsMarkup = dict.home.disclaimer.items
     .map((item) => `<li class="disclaimer-list__item">${item}</li>`)
@@ -16,7 +18,7 @@ export function HomeView() {
 
   return `
     <div class="page-shell">
-      ${SiteHeader({ activeView: 'home' })}
+      ${SiteHeader({ activeView: 'home', soundEnabled })}
 
       <main id="main-content" class="home-main">
         <div class="container home-stack">
@@ -28,6 +30,31 @@ export function HomeView() {
             <p class="hero-card__lead">
               ${t('home.lead')}
             </p>
+
+            <div class="privacy-badge privacy-badge--compact" id="home-privacy-badge">
+              <span class="privacy-badge__icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" focusable="false">
+                  <path
+                    d="M12 3L4 6.5V12C4 16.9 7.4 20.8 12 22C16.6 20.8 20 16.9 20 12V6.5L12 3Z"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M9 12.2L11 14.2L15.2 10"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+              <span class="privacy-badge__compact-text">
+                <strong>${t('common.privacy.badgeTitle')}</strong>
+                <span class="privacy-badge__compact-sep" aria-hidden="true">·</span>
+                <span>${t('common.privacy.shortScope')}</span>
+              </span>
+            </div>
 
             <div class="scope-grid">
               <div class="scope-item">

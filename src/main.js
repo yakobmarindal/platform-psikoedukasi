@@ -1,5 +1,11 @@
 import './styles/main.css';
+import { ActionPlanBuilder, PrintReportAppendix } from './components/ActionPlanBuilder.js';
 import { HomeView } from './components/HomeView.js';
+import {
+  createMicroBreakTimerController,
+  MICRO_BREAK_DURATION_SECONDS,
+  MicroBreakTimer,
+} from './components/MicroBreakTimer.js';
 import { PreviewZoneCard, PsychoeducationSection } from './components/PsychoeducationSection.js';
 import {
   formatValidationMissingMessage,
@@ -9,13 +15,29 @@ import {
 import { ResourcesView } from './components/ResourcesView.js';
 import { REFLECTION_ITEMS } from './data/reflectionItems.js';
 import {
+  getTranslations,
   setLanguage,
   subscribeLanguageChange,
   syncDocumentMetadata,
   t,
 } from './i18n/i18n.js';
+import {
+  createInitialActionPlanState,
+  getAvailableStrategiesFromRecommendation,
+  removeStrategyFromActionPlan,
+  resetActionPlanState,
+  toggleStrategyInActionPlan,
+} from './logic/actionPlan.js';
 import { getPsychoeducationRecommendation, getZoneCardById } from './logic/recommendation.js';
 import { calculateReflectionScore } from './logic/scoring.js';
+import { buildSafePlatformUrl, buildSafeShareText, copySharePayload } from './logic/share.js';
+import {
+  isSoundEnabled,
+  playResultChord,
+  playSelectTone,
+  playTimerCompleteTone,
+  toggleSound,
+} from './logic/sound.js';
 
 const appRoot = document.querySelector('#app');
 
@@ -27,6 +49,7 @@ const appRoot = document.querySelector('#app');
  * 1. appState.navigation — tampilan aktif, tampilan asal, dan target sorotan referensi.
  * 2. appState.reflection — jawaban 9 butir, progres, kelengkapan, hasil skor, zona,
  *    rekomendasi psikoedukasi, pratinjau zona lain, dan penanda validasi aktif.
+ * 3. appState.actionPlan — pilihan 1–3 strategi kanonis rencana pemulihan 72 jam.
  */
 const appState = {
   navigation: {
@@ -45,7 +68,10 @@ const appState = {
     previewZoneId: null,
     unansweredErrorIds: [],
   },
+  actionPlan: createInitialActionPlanState(),
 };
+
+const microBreakTimer = createMicroBreakTimerController();
 
 function ensureViewAnnouncer() {
   let announcer = document.querySelector('#view-announcer');
@@ -100,7 +126,16 @@ function updateNavigationHistory(nextView) {
   appState.navigation.currentView = nextView;
 }
 
+function cleanupReflectionLifecycle(nextView) {
+  if (appState.navigation.currentView === 'reflection' && nextView !== 'reflection') {
+    microBreakTimer.pauseForUnmount();
+    microBreakTimer.setHandlers({});
+  }
+}
+
 function navigateTo(view, options = {}) {
+  cleanupReflectionLifecycle(view);
+
   if (view === 'home') {
     renderHome({ focusHeading: options.focusHeading !== false, announce: true });
     return;
@@ -150,6 +185,120 @@ function bindLanguageSwitcher() {
   });
 }
 
+function updateSoundToggleButtonUI(button, isEnabled) {
+  if (!button) {
+    return;
+  }
+
+  button.classList.toggle('is-active', isEnabled);
+  button.setAttribute('aria-pressed', isEnabled ? 'true' : 'false');
+  button.setAttribute(
+    'aria-label',
+    t(isEnabled ? 'common.soundToggle.ariaOn' : 'common.soundToggle.ariaOff'),
+  );
+
+  const labelEl = button.querySelector('.sound-toggle__label');
+  if (labelEl) {
+    labelEl.textContent = t(isEnabled ? 'common.soundToggle.labelOn' : 'common.soundToggle.labelOff');
+  }
+
+  const iconEl = button.querySelector('.sound-toggle__icon');
+  if (iconEl) {
+    iconEl.innerHTML = isEnabled
+      ? '<path d="M11 5L6 9H3V15H6L11 19V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M15.5 8.5C16.5 9.5 17 10.7 17 12C17 13.3 16.5 14.5 15.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><path d="M18.5 6C20.1 7.6 21 9.7 21 12C21 14.3 20.1 16.4 18.5 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />'
+      : '<path d="M11 5L6 9H3V15H6L11 19V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M16 9L21 15M21 9L16 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />';
+  }
+}
+
+function bindSoundToggle() {
+  if (!appRoot) {
+    return;
+  }
+
+  const soundButton = appRoot.querySelector('#sound-toggle-btn');
+  if (!soundButton) {
+    return;
+  }
+
+  soundButton.addEventListener('click', () => {
+    const result = toggleSound();
+    updateSoundToggleButtonUI(soundButton, result.enabled);
+
+    if (!result.supported) {
+      announceViewChange(t('common.soundToggle.unsupported'));
+      return;
+    }
+
+    if (result.enabled) {
+      playSelectTone();
+      announceViewChange(t('common.soundToggle.announcedOn'));
+    } else {
+      announceViewChange(t('common.soundToggle.announcedOff'));
+    }
+  });
+}
+
+function bindShareButtons(container = appRoot) {
+  if (!container) {
+    return;
+  }
+
+  container.querySelectorAll('[data-action="share-platform"]').forEach((shareBtn) => {
+    shareBtn.addEventListener('click', async () => {
+      const scope = shareBtn.dataset.shareScope === 'summary' ? 'summary' : 'footer';
+      const feedbackEl = appRoot ? appRoot.querySelector(`#${scope}-share-feedback`) : null;
+      const manualBox = appRoot ? appRoot.querySelector(`#${scope}-share-manual`) : null;
+      const manualInput = appRoot ? appRoot.querySelector(`#${scope}-share-input`) : null;
+
+      const safeUrl = buildSafePlatformUrl(window.location.href);
+      const shareText = buildSafeShareText({
+        url: safeUrl,
+        inviteMessage: t('common.share.inviteText'),
+      });
+
+      const copyResult = await copySharePayload({ text: shareText });
+
+      if (copyResult.ok) {
+        if (manualBox) {
+          manualBox.hidden = true;
+        }
+        if (feedbackEl) {
+          feedbackEl.textContent = t('common.share.copiedSuccess');
+          feedbackEl.classList.add('is-visible');
+          feedbackEl.classList.remove('is-fallback');
+        }
+      } else {
+        if (feedbackEl) {
+          feedbackEl.textContent = t('common.share.copyFallback');
+          feedbackEl.classList.add('is-visible', 'is-fallback');
+        }
+        if (manualBox && manualInput) {
+          manualInput.value = shareText;
+          manualBox.hidden = false;
+          focusElementSafely(manualInput);
+          if (typeof manualInput.select === 'function') {
+            manualInput.select();
+          }
+        }
+      }
+    });
+  });
+}
+
+function bindPrintButtons(container = appRoot) {
+  if (!container) {
+    return;
+  }
+
+  container.querySelectorAll('[data-action="print-report"]').forEach((printBtn) => {
+    printBtn.addEventListener('click', () => {
+      if (typeof window.print === 'function') {
+        window.print();
+      }
+    });
+  });
+}
+
 function renderHome({ focusHeading = false, announce = false } = {}) {
   if (!appRoot) {
     return;
@@ -158,10 +307,12 @@ function renderHome({ focusHeading = false, announce = false } = {}) {
   updateNavigationHistory('home');
   appState.navigation.highlightRefId = null;
   syncDocumentMetadata('home');
-  appRoot.innerHTML = HomeView();
+  appRoot.innerHTML = HomeView({ soundEnabled: isSoundEnabled() });
 
   bindPrimaryNavigation();
   bindLanguageSwitcher();
+  bindSoundToggle();
+  bindShareButtons();
 
   const startButton = appRoot.querySelector('#start-reflection-btn');
   if (startButton) {
@@ -212,10 +363,13 @@ function renderResources({
       zoneId: appState.reflection.zone ? appState.reflection.zone.id : null,
       zoneLabel: appState.reflection.zone ? appState.reflection.zone.label : null,
     },
+    soundEnabled: isSoundEnabled(),
   });
 
   bindPrimaryNavigation();
   bindLanguageSwitcher();
+  bindSoundToggle();
+  bindShareButtons();
 
   const backHomeBtn = appRoot.querySelector('#resources-back-home-btn');
   if (backHomeBtn) {
@@ -277,10 +431,15 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
     recommendation: appState.reflection.recommendation,
     previewZoneId: appState.reflection.previewZoneId,
     unansweredErrorIds: appState.reflection.unansweredErrorIds,
+    soundEnabled: isSoundEnabled(),
+    timerSnapshot: microBreakTimer.getSnapshot(),
+    actionPlanState: appState.actionPlan,
   });
 
   bindPrimaryNavigation();
   bindLanguageSwitcher();
+  bindSoundToggle();
+  bindShareButtons();
 
   const form = appRoot.querySelector('#reflection-form');
   const progressText = appRoot.querySelector('#progress-text');
@@ -288,7 +447,9 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
   const progressBarFill = appRoot.querySelector('#progress-bar-fill');
   const validationFeedback = appRoot.querySelector('#validation-feedback');
   const summarySlot = appRoot.querySelector('#reflection-summary-slot');
+  const microBreakSlot = appRoot.querySelector('#micro-break-slot');
   const psychoeducationSlot = appRoot.querySelector('#psychoeducation-slot');
+  const actionPlanSlot = appRoot.querySelector('#action-plan-slot');
   const backHomeBtn = appRoot.querySelector('#back-home-btn');
   const reflectionResourcesBtn = appRoot.querySelector('#reflection-resources-btn');
 
@@ -379,6 +540,297 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
         navigateTo('home', { focusHeading: true });
       });
     }
+
+    bindPrintButtons(summarySlot);
+    bindShareButtons(summarySlot);
+  }
+
+  function announceMicroBreak(message) {
+    if (!microBreakSlot) {
+      return;
+    }
+    const liveEl = microBreakSlot.querySelector('#micro-break-live');
+    if (!liveEl) {
+      return;
+    }
+    liveEl.textContent = '';
+    window.setTimeout(() => {
+      liveEl.textContent = message;
+    }, 20);
+  }
+
+  function syncMicroBreakDOM(snapshot) {
+    if (!microBreakSlot) {
+      return;
+    }
+
+    const section = microBreakSlot.querySelector('#micro-break-section');
+    if (!section) {
+      return;
+    }
+
+    const isRunning = snapshot.status === 'running';
+    const isPaused = snapshot.status === 'paused';
+    const isCompleted = snapshot.status === 'completed';
+
+    section.classList.toggle('is-running', isRunning);
+    section.classList.toggle('is-completed', isCompleted);
+
+    const timeEl = section.querySelector('#micro-break-time');
+    if (timeEl) {
+      timeEl.textContent = snapshot.formattedTime;
+    }
+
+    const ringEl = section.querySelector('#micro-break-ring-progress');
+    if (ringEl) {
+      ringEl.setAttribute('stroke-dashoffset', String(snapshot.dashOffset));
+    }
+
+    const statusBadge = section.querySelector('#micro-break-status');
+    if (statusBadge) {
+      statusBadge.textContent = t(`reflection.microBreak.status.${snapshot.status}`);
+      statusBadge.className = `micro-break__status-badge micro-break__status-badge--${snapshot.status}`;
+    }
+
+    const progressEl = section.querySelector('#micro-break-progressbar');
+    if (progressEl) {
+      progressEl.setAttribute('aria-valuenow', String(snapshot.elapsedSeconds));
+    }
+
+    const barFillEl = section.querySelector('#micro-break-bar-fill');
+    if (barFillEl) {
+      const percent = Math.round((snapshot.elapsedSeconds / MICRO_BREAK_DURATION_SECONDS) * 100);
+      barFillEl.style.width = `${percent}%`;
+    }
+
+    const phases = getTranslations().reflection.microBreak.phases;
+    const activePhase = phases[snapshot.phaseIndex] || phases[0];
+
+    const phaseBadge = section.querySelector('#micro-break-phase-badge');
+    if (phaseBadge) {
+      phaseBadge.textContent = t('reflection.microBreak.phaseBadge', {
+        number: snapshot.phaseNumber,
+        range: activePhase.range,
+      });
+    }
+
+    const phaseGuidance = section.querySelector('#micro-break-phase-guidance');
+    if (phaseGuidance) {
+      phaseGuidance.textContent = activePhase.guidance;
+    }
+
+    section.querySelectorAll('.micro-break__phase-item').forEach((item, index) => {
+      const isCurrent = index === snapshot.phaseIndex && !isCompleted;
+      const isDone = isCompleted || index < snapshot.phaseIndex;
+      item.classList.toggle('is-active', isCurrent);
+      item.classList.toggle('is-done', isDone);
+
+      const meta = item.querySelector('.micro-break__phase-meta');
+      if (!meta) {
+        return;
+      }
+      const existingTag = meta.querySelector('.micro-break__phase-tag');
+      if (isCurrent && !existingTag) {
+        const tag = document.createElement('span');
+        tag.className = 'micro-break__phase-tag';
+        tag.textContent = t('reflection.microBreak.activeMarker');
+        meta.appendChild(tag);
+      } else if (!isCurrent && existingTag) {
+        existingTag.remove();
+      }
+    });
+
+    const completeBanner = section.querySelector('#micro-break-complete-msg');
+    if (completeBanner) {
+      completeBanner.hidden = !isCompleted;
+      completeBanner.classList.toggle('is-visible', isCompleted);
+    }
+
+    const startBtn = section.querySelector('#micro-break-start-btn');
+    const pauseBtn = section.querySelector('#micro-break-pause-btn');
+    if (startBtn) {
+      startBtn.disabled = isRunning;
+      startBtn.textContent = isPaused
+        ? t('reflection.microBreak.resumeButton')
+        : isCompleted
+          ? t('reflection.microBreak.restartButton')
+          : t('reflection.microBreak.startButton');
+    }
+    if (pauseBtn) {
+      pauseBtn.disabled = !isRunning;
+    }
+  }
+
+  function bindMicroBreakTimer() {
+    if (!microBreakSlot) {
+      return;
+    }
+
+    const section = microBreakSlot.querySelector('#micro-break-section');
+    if (!section) {
+      microBreakTimer.setHandlers({});
+      return;
+    }
+
+    microBreakTimer.setHandlers({
+      onUpdate: (snapshot) => {
+        syncMicroBreakDOM(snapshot);
+      },
+      onPhaseChange: (snapshot) => {
+        const phases = getTranslations().reflection.microBreak.phases;
+        const currentPhase = phases[snapshot.phaseIndex] || phases[0];
+        announceMicroBreak(
+          t('reflection.microBreak.announcements.phaseChanged', {
+            number: snapshot.phaseNumber,
+            guidance: currentPhase.guidance,
+          }),
+        );
+      },
+      onComplete: (snapshot) => {
+        syncMicroBreakDOM(snapshot);
+        announceMicroBreak(t('reflection.microBreak.announcements.completed'));
+        playTimerCompleteTone();
+      },
+    });
+
+    const startBtn = section.querySelector('#micro-break-start-btn');
+    const pauseBtn = section.querySelector('#micro-break-pause-btn');
+    const resetBtn = section.querySelector('#micro-break-reset-btn');
+
+    if (startBtn) {
+      startBtn.addEventListener('click', () => {
+        const prevStatus = microBreakTimer.getSnapshot().status;
+        microBreakTimer.start();
+        announceMicroBreak(
+          prevStatus === 'paused'
+            ? t('reflection.microBreak.announcements.resumed')
+            : t('reflection.microBreak.announcements.started'),
+        );
+      });
+    }
+
+    if (pauseBtn) {
+      pauseBtn.addEventListener('click', () => {
+        const snapshot = microBreakTimer.pause();
+        announceMicroBreak(
+          t('reflection.microBreak.announcements.paused', { time: snapshot.formattedTime }),
+        );
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        microBreakTimer.reset();
+        announceMicroBreak(t('reflection.microBreak.announcements.reset'));
+      });
+    }
+
+    section.querySelectorAll('[data-action="open-reference"]').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        const refId = link.dataset.refId;
+        navigateTo('resources', { focusHeading: false, targetRefId: refId || null });
+      });
+    });
+  }
+
+  function renderAndBindActionPlan({ focusStrategyId = null, focusHeading = false } = {}) {
+    if (!actionPlanSlot) {
+      return;
+    }
+
+    const recommendation = appState.reflection.recommendation;
+    if (!recommendation || !recommendation.isAvailable) {
+      actionPlanSlot.innerHTML = '';
+      return;
+    }
+
+    actionPlanSlot.innerHTML = `${ActionPlanBuilder({
+      recommendation,
+      selectedIds: appState.actionPlan.selectedIds,
+      feedbackCode: appState.actionPlan.feedbackCode,
+    })}${PrintReportAppendix({
+      recommendation,
+      selectedIds: appState.actionPlan.selectedIds,
+    })}`;
+
+    bindActionPlan();
+
+    if (focusStrategyId) {
+      const targetBtn = actionPlanSlot.querySelector(
+        `[data-action="toggle-plan-strategy"][data-strategy-id="${focusStrategyId}"]`,
+      );
+      focusElementSafely(targetBtn);
+    } else if (focusHeading) {
+      focusElementSafely(actionPlanSlot.querySelector('#action-plan-heading'));
+    }
+  }
+
+  function bindActionPlan() {
+    if (!actionPlanSlot) {
+      return;
+    }
+
+    const recommendation = appState.reflection.recommendation;
+    if (!recommendation || !recommendation.isAvailable) {
+      return;
+    }
+
+    const availableStrategies = getAvailableStrategiesFromRecommendation(recommendation);
+
+    actionPlanSlot.querySelectorAll('[data-action="toggle-plan-strategy"]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const strategyId = button.dataset.strategyId;
+        if (!strategyId) {
+          return;
+        }
+        const outcome = toggleStrategyInActionPlan(
+          appState.actionPlan.selectedIds,
+          strategyId,
+          availableStrategies,
+        );
+        appState.actionPlan = {
+          selectedIds: outcome.selectedIds,
+          feedbackCode: outcome.status,
+        };
+        if (outcome.changed) {
+          playSelectTone();
+        }
+        renderAndBindActionPlan({ focusStrategyId: strategyId });
+      });
+    });
+
+    actionPlanSlot.querySelectorAll('[data-action="remove-plan-strategy"]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const strategyId = button.dataset.strategyId;
+        if (!strategyId) {
+          return;
+        }
+        const outcome = removeStrategyFromActionPlan(appState.actionPlan.selectedIds, strategyId);
+        appState.actionPlan = {
+          selectedIds: outcome.selectedIds,
+          feedbackCode: outcome.status,
+        };
+        if (outcome.changed) {
+          playSelectTone();
+        }
+        renderAndBindActionPlan({ focusStrategyId: strategyId });
+      });
+    });
+
+    const clearBtn = actionPlanSlot.querySelector('#clear-plan-btn');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        appState.actionPlan = {
+          selectedIds: [],
+          feedbackCode: 'CLEARED',
+        };
+        playSelectTone();
+        renderAndBindActionPlan({ focusHeading: true });
+      });
+    }
+
+    bindPrintButtons(actionPlanSlot);
   }
 
   function updateOtherZonePreviewUI({ focusPreview = false, returnFocusToPrimary = false } = {}) {
@@ -512,12 +964,21 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
     appState.reflection.zone = null;
     appState.reflection.recommendation = null;
     appState.reflection.previewZoneId = null;
+    appState.actionPlan = resetActionPlanState();
+    microBreakTimer.setHandlers({});
+    microBreakTimer.reset();
 
     if (summarySlot) {
       summarySlot.innerHTML = '';
     }
+    if (microBreakSlot) {
+      microBreakSlot.innerHTML = '';
+    }
     if (psychoeducationSlot) {
       psychoeducationSlot.innerHTML = '';
+    }
+    if (actionPlanSlot) {
+      actionPlanSlot.innerHTML = '';
     }
   }
 
@@ -605,6 +1066,7 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
       }
 
       setItemErrorState(itemId, false);
+      playSelectTone();
 
       // Bersihkan ringkasan dan rekomendasi lama bila pengguna mengubah jawaban agar tidak usang
       if (appState.reflection.result !== null || appState.reflection.recommendation !== null) {
@@ -667,10 +1129,17 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
       appState.reflection.zone = result.zone;
       appState.reflection.recommendation = recommendation;
       appState.reflection.previewZoneId = null;
+      appState.actionPlan = resetActionPlanState();
+      microBreakTimer.reset();
 
       if (summarySlot) {
         summarySlot.innerHTML = ScoreSummaryCard(result);
         bindSummaryActions();
+      }
+
+      if (microBreakSlot) {
+        microBreakSlot.innerHTML = MicroBreakTimer(microBreakTimer.getSnapshot());
+        bindMicroBreakTimer();
       }
 
       if (psychoeducationSlot) {
@@ -680,6 +1149,12 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
         });
         bindPsychoeducationActions();
       }
+
+      if (actionPlanSlot) {
+        renderAndBindActionPlan();
+      }
+
+      playResultChord();
 
       if (summarySlot) {
         const summarySection = summarySlot.querySelector('#reflection-summary');
@@ -696,7 +1171,9 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
   }
 
   bindSummaryActions();
+  bindMicroBreakTimer();
   bindPsychoeducationActions();
+  bindActionPlan();
 
   if (focusHeading) {
     window.scrollTo({ top: 0, behavior: 'auto' });
