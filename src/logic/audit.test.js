@@ -174,10 +174,16 @@ describe('Audit Pra-Rilis — Metadata Global index.html & Ruang Bawah Grafik SV
     assert.equal((html.match(/<meta\b[^>]*name="twitter:card"/gi) || []).length, 1);
     assert.ok(html.includes('<meta name="twitter:card" content="summary" />'));
 
-    // Tidak ada og:url, canonical, atau URL domain fiktif
-    assert.equal(/property="og:url"/i.test(html), false);
-    assert.equal(/rel="canonical"/i.test(html), false);
-    assert.equal(/netlify\.app|github\.com/i.test(html), false);
+    // Tepat satu canonical dan satu og:url dengan URL resmi; tanpa domain fiktif
+    const OFFICIAL_URL = 'https://platform-psikoedukasi.netlify.app/';
+    assert.equal((html.match(/<link\b[^>]*rel="canonical"/gi) || []).length, 1);
+    assert.ok(html.includes(`<link rel="canonical" href="${OFFICIAL_URL}" />`));
+    assert.equal((html.match(/<meta\b[^>]*property="og:url"/gi) || []).length, 1);
+    assert.ok(html.includes(`<meta property="og:url" content="${OFFICIAL_URL}" />`));
+    const netlifyHosts = html.match(/[a-z0-9-]+\.netlify\.app/gi) || [];
+    assert.equal(netlifyHosts.length, 2);
+    assert.ok(netlifyHosts.every((host) => host === 'platform-psikoedukasi.netlify.app'));
+    assert.equal(/github\.com/i.test(html), false);
 
     // Deskripsi menegaskan non-diagnosis
     assert.match(html, /bukan alat diagnosis klinis/i);

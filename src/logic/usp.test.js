@@ -625,10 +625,31 @@ describe('D. Bagikan Tautan Aman & Audit Privasi Kode Sumber', () => {
     const sourceFiles = collectSourceFiles(SRC_ROOT);
     const indexHtml = readFileSync(path.join(PROJECT_ROOT, 'index.html'), 'utf8');
 
-    assert.equal(/<script\b[^>]*src\s*=\s*["']https?:\/\//i.test(indexHtml), false);
-    assert.equal(/<link\b[^>]*href\s*=\s*["']https?:\/\//i.test(indexHtml), false);
+    const OFFICIAL_PUBLIC_URL = 'https://platform-psikoedukasi.netlify.app/';
+    const canonicalLinks = indexHtml.match(/<link\b[^>]*\brel\s*=\s*["']canonical["'][^>]*>/gi) || [];
+    assert.equal(canonicalLinks.length, 1);
     assert.equal(
-      /https?:\/\/(?!www\.w3\.org\/2000\/svg)/i.test(indexHtml),
+      canonicalLinks[0],
+      `<link rel="canonical" href="${OFFICIAL_PUBLIC_URL}" />`,
+    );
+
+    const ogUrlMetas = indexHtml.match(/<meta\b[^>]*\bproperty\s*=\s*["']og:url["'][^>]*>/gi) || [];
+    assert.equal(ogUrlMetas.length, 1);
+    assert.equal(
+      ogUrlMetas[0],
+      `<meta property="og:url" content="${OFFICIAL_PUBLIC_URL}" />`,
+    );
+
+    assert.equal(/<script\b[^>]*src\s*=\s*["']https?:\/\//i.test(indexHtml), false);
+    const indexHtmlWithoutAllowedMeta = indexHtml
+      .replace(canonicalLinks[0], '')
+      .replace(ogUrlMetas[0], '');
+    assert.equal(
+      /<link\b[^>]*href\s*=\s*["']https?:\/\//i.test(indexHtmlWithoutAllowedMeta),
+      false,
+    );
+    assert.equal(
+      /https?:\/\/(?!www\.w3\.org\/2000\/svg)/i.test(indexHtmlWithoutAllowedMeta),
       false,
     );
     assert.equal(/localStorage|sessionStorage|document\.cookie/i.test(indexHtml), false);

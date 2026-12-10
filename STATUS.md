@@ -2,7 +2,8 @@
 
 - **Identitas:** `platform-psikoedukasi` | Jalur B | Fokus: Stres dan Burnout Akademik Mahasiswa
 - **Teknologi:** Vite `8.4.2` + HTML5/CSS3/Vanilla JS ES Modules + Node.js built-in test runner (tanpa dependensi baru)
-- **Baseline:** Branch `main` (commit #9 `5915335`) | Fitur #1–#6 & audit pra-rilis selesai | `RENCANA.md` tidak diubah
+- **Baseline:** Branch `main` (commit #10 `14ec34e`) | Fitur #1–#6, audit pra-rilis & lisensi MIT selesai | `RENCANA.md` tidak diubah
+- **Status Publikasi:** **LIVE / PUBLISHED** — Situs Live: `https://platform-psikoedukasi.netlify.app` | GitHub: `https://github.com/yakobmarindal/platform-psikoedukasi`
 
 ## Keputusan Terkunci (Fase 1)
 - **Asesmen:** Opsi 2 — Refleksi Mandiri Edukatif Non-Diagnosis (9 butir bukan alat diagnosis/psikometri tervalidasi)
@@ -29,9 +30,15 @@
 - **Repository GitHub & Publikasi:** Repository publik `https://github.com/yakobmarindal/platform-psikoedukasi` telah dibuat; checkpoint Git #10 disiapkan untuk finalisasi dan publikasi kode branch `main` melalui push.
 - **Pengujian Regresi Checkpoint #10:** Rangkaian unit test penuh (`node --test`) dijalankan tepat satu kali sebelum commit #10 (verifikasi 94/94 lulus, tanpa mengubah kode aplikasi atau menjalankan `npm run build`).
 
+## Publikasi Live & Metadata Publik (Checkpoint #11)
+- **Netlify & GitHub:** Platform tersedia publik di `https://platform-psikoedukasi.netlify.app` (diverifikasi pengguna via Incognito; PDF A4 2 halaman diverifikasi pengguna) dan repository GitHub resmi tersedia publik; tidak ada deployment ulang pada checkpoint ini.
+- **Metadata & README:** `index.html` memuat tepat 1 `<link rel="canonical">` & 1 `og:url` → `https://platform-psikoedukasi.netlify.app/`; `README.md` memuat tautan Situs Live di bagian atas & `## Repository`; assertion lama `src/logic/audit.test.js` yang melarang canonical/`og:url` diperbarui menjadi wajib tepat satu dengan URL resmi.
+- **Unit Test (`node --test`):** Lulus **94/94** (0 gagal, 0 dilewati, 29 suites, dijalankan 1 kali).
+- **Build Produksi (`npm run build`):** Berhasil (`exit code 0`, **24 modul**, 524 ms, 0 error, 0 warning, dijalankan 1 kali).
+- **Git:** Commit #11 difinalisasi secara lokal di `main` dan menunggu push manual pengguna via PowerShell (belum tersinkron ke GitHub).
+
 ## Keterbatasan Tersisa
-- URL produksi/live Netlify belum tersedia sehingga `og:url` dan tautan live deployment belum dicantumkan.
 - Audit privasi mencakup kode aplikasi sisi klien; log akses server/hosting, cache peramban, dan jaringan pengguna berada di luar cakupan audit kode.
 
 ## Tahap Berikutnya
-- **Deployment Netlify melalui Import from Git** (deployment belum dilakukan).
+- **Push manual commit #11** ke `origin/main` oleh pengguna melalui PowerShell.

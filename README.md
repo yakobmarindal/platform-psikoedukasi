@@ -1,5 +1,7 @@
 # Platform Asesmen Mandiri & Psikoedukasi Interaktif
 
+**Situs Live:** https://platform-psikoedukasi.netlify.app
+
 Sarana refleksi mandiri edukatif dan psikoedukasi interaktif bagi mahasiswa untuk mengenali pengalaman stres akademik serta kelelahan belajar (*academic burnout*) secara terstruktur, tenang, dan mudah dipahami.
 
 > **English Overview:** *Interactive Self-Assessment & Psychoeducation Platform* is an educational self-reflection and interactive psychoeducation web application focused on academic stress and academic burnout among university students. It is designed strictly for educational reflection—not as a clinical diagnostic instrument, not as a psychometrically validated scale, and not as a substitute for qualified mental health professionals.
@@ -130,6 +132,7 @@ Berdasarkan audit kode aplikasi sisi klien (`src/`, `index.html`, dan bundel pro
 
 ## Repository
 
+- **Situs Live:** https://platform-psikoedukasi.netlify.app
 - **Repository GitHub:** https://github.com/yakobmarindal/platform-psikoedukasi
 
 ---
