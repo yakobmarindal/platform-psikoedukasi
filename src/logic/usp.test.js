@@ -36,6 +36,7 @@ import {
   MicroBreakTimer,
 } from '../components/MicroBreakTimer.js';
 import { ReflectionView } from '../components/ReflectionView.js';
+import { SiteFooter } from '../components/SiteChrome.js';
 import {
   createSoundManager,
   isSoundEnabled,
@@ -675,6 +676,67 @@ describe('D. Bagikan Tautan Aman & Audit Privasi Kode Sumber', () => {
         false,
         `${relPath} memuat skrip analitik`,
       );
+    }
+  });
+
+  it('regresi zero-tracking: tidak ada prefetch/preload/preconnect, tidak ada pemuatan resource eksternal otomatis, dan tautan GitHub hanya <a> pasif pada footer', () => {
+    const indexHtml = readFileSync(path.join(PROJECT_ROOT, 'index.html'), 'utf8');
+    assert.equal(
+      /<link\b[^>]*\brel\s*=\s*["'][^"']*(?:prefetch|preload|preconnect|dns-prefetch)[^"']*["'][^>]*>/i.test(
+        indexHtml,
+      ),
+      false,
+      'index.html tidak boleh memuat prefetch/preload/preconnect/dns-prefetch',
+    );
+    assert.equal(
+      /<meta\b[^>]*name\s*=\s*["']author["'][^>]*content\s*=\s*["']Yakob Yenbiser Marindal["'][^>]*>/i.test(
+        indexHtml,
+      ),
+      true,
+    );
+
+    const sourceFiles = collectSourceFiles(SRC_ROOT);
+    const mainCss = readFileSync(path.join(SRC_ROOT, 'styles/main.css'), 'utf8');
+    for (const filePath of [...sourceFiles, path.join(SRC_ROOT, 'styles/main.css')]) {
+      const content = readFileSync(filePath, 'utf8');
+      const relPath = path.relative(PROJECT_ROOT, filePath);
+      assert.equal(
+        /<script\b[^>]*src\s*=\s*["']https?:/i.test(content),
+        false,
+        `${relPath} memuat script eksternal`,
+      );
+      assert.equal(
+        /<img\b[^>]*src\s*=\s*["']https?:/i.test(content),
+        false,
+        `${relPath} memuat gambar eksternal`,
+      );
+      assert.equal(/<iframe\b/i.test(content), false, `${relPath} memuat iframe`);
+      assert.equal(
+        /\brel\s*=\s*["'](?:prefetch|preload|preconnect|dns-prefetch)["']/i.test(content),
+        false,
+        `${relPath} memuat hint koneksi otomatis`,
+      );
+      assert.equal(
+        /url\(\s*['"]?https?:/i.test(content),
+        false,
+        `${relPath} memuat URL eksternal di CSS/template`,
+      );
+    }
+    assert.ok(mainCss.includes('.creator-signature'));
+
+    for (const lang of ['id', 'en']) {
+      setLanguage(lang);
+      const footerHtml = SiteFooter();
+      const externalUrls = footerHtml.match(/https?:\/\/[^\s"'<>]+/g) || [];
+      assert.deepEqual(externalUrls, ['https://github.com/yakobmarindal']);
+
+      const externalAnchors = [
+        ...footerHtml.matchAll(/<a\b[^>]*href="https?:\/\/[^"]+"[^>]*>/g),
+      ].map((m) => m[0]);
+      assert.equal(externalAnchors.length, 1);
+      assert.ok(externalAnchors[0].includes('href="https://github.com/yakobmarindal"'));
+      assert.ok(externalAnchors[0].includes('target="_blank"'));
+      assert.ok(externalAnchors[0].includes('rel="noopener noreferrer"'));
     }
   });
 });

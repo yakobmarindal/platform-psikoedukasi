@@ -430,11 +430,30 @@ describe('Format APA 7, tautan eksternal aman, dan integrasi tampilan Fitur #3 &
     );
     assert.ok(html.includes(CAMPUS_COUNSELING_NOTE));
 
+    const mainMatch = html.match(/<main\b[\s\S]*?<\/main>/);
+    const footerMatch = html.match(/<footer\b[\s\S]*?<\/footer>/);
+    assert.ok(mainMatch, 'Elemen <main> harus tersedia pada ResourcesView()');
+    assert.ok(footerMatch, 'Elemen <footer> harus tersedia pada ResourcesView()');
+
+    const mainExternalAnchors = [
+      ...mainMatch[0].matchAll(/<a\b[^>]*href="https?:\/\/[^"]+"[^>]*>/g),
+    ].map((match) => match[0]);
+    // 6 URL layanan (1 + 0 + 2 + 2 + 1) + 5 DOI artikel jurnal = 11 tautan eksternal konten utama
+    assert.equal(mainExternalAnchors.length, 11);
+
+    const footerExternalAnchors = [
+      ...footerMatch[0].matchAll(/<a\b[^>]*href="https?:\/\/[^"]+"[^>]*>/g),
+    ].map((match) => match[0]);
+    // 1 tautan pasif profil GitHub kreator pada footer global
+    assert.equal(footerExternalAnchors.length, 1);
+    assert.ok(footerExternalAnchors[0].includes('href="https://github.com/yakobmarindal"'));
+    assert.ok(footerExternalAnchors[0].includes('target="_blank"'));
+    assert.ok(footerExternalAnchors[0].includes('rel="noopener noreferrer"'));
+
     const externalAnchors = [...html.matchAll(/<a\b[^>]*href="https?:\/\/[^"]+"[^>]*>/g)].map(
       (match) => match[0],
     );
-    // 6 URL layanan (1 + 0 + 2 + 2 + 1) + 5 DOI artikel jurnal = 11 tautan eksternal
-    assert.equal(externalAnchors.length, 11);
+    assert.equal(externalAnchors.length, 12);
 
     for (const anchorTag of externalAnchors) {
       assert.ok(anchorTag.includes('target="_blank"'), `Tautan eksternal tanpa target="_blank": ${anchorTag}`);

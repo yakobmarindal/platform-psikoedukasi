@@ -1,5 +1,7 @@
 import { getLanguage, t } from '../i18n/i18n.js';
 
+export const CREATOR_GITHUB_URL = 'https://github.com/yakobmarindal';
+
 function renderSoundIcon(isEnabled) {
   if (isEnabled) {
     return `
@@ -137,6 +139,64 @@ export function SiteHeader({ activeView, soundEnabled = false } = {}) {
 }
 
 /**
+ * Merender blok Creator Signature minimalis pada footer global:
+ * - Monogram inline SVG "YM" 24x24 px yang bersifat dekoratif (aria-hidden="true").
+ * - Atribusi dwibahasa ID/EN mengikuti mekanisme i18n aktif.
+ * - Keterangan hak cipta & lisensi MIT serta tautan pasif profil GitHub.
+ *
+ * @returns {string}
+ */
+export function CreatorSignature() {
+  return `
+    <div id="creator-signature" class="creator-signature">
+      <div class="creator-signature__identity">
+        <svg
+          id="creator-monogram-svg"
+          class="creator-signature__monogram"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect
+            class="creator-signature__monogram-frame"
+            x="0.75"
+            y="0.75"
+            width="22.5"
+            height="22.5"
+            rx="6"
+            stroke-width="1.25"
+          />
+          <text
+            class="creator-signature__monogram-text"
+            x="12"
+            y="15.7"
+            text-anchor="middle"
+            font-size="10.2"
+            font-weight="700"
+            letter-spacing="-0.3"
+          >YM</text>
+        </svg>
+        <span class="creator-signature__attribution">${t('common.creator.attribution')}</span>
+      </div>
+      <div class="creator-signature__meta">
+        <span class="creator-signature__license">${t('common.creator.copyrightLicense')}</span>
+        <span class="creator-signature__sep" aria-hidden="true">·</span>
+        <a
+          id="creator-github-link"
+          class="creator-signature__link"
+          href="${CREATOR_GITHUB_URL}"
+          target="_blank"
+          rel="noopener noreferrer"
+        ><span>${t('common.creator.githubLabel')}</span><span class="sr-only"> ${t('common.externalLinkSrOnly')}</span></a>
+      </div>
+    </div>
+  `;
+}
+
+/**
  * Merender lencana privasi dan kotak Bagikan Tautan Platform pada footer.
  *
  * @returns {string}
@@ -222,6 +282,7 @@ export function SiteFooter() {
         </div>
 
         <p class="site-footer__text">${t('common.footerText')}</p>
+        ${CreatorSignature()}
       </div>
     </footer>
   `;

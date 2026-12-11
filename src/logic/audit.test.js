@@ -11,6 +11,14 @@ import { renderApa7ReferenceHtml, ResourcesView } from '../components/ResourcesV
 import { MicroBreakTimer } from '../components/MicroBreakTimer.js';
 import { ActionPlanBuilder } from '../components/ActionPlanBuilder.js';
 import { PreviewZoneCard } from '../components/PsychoeducationSection.js';
+import { HomeView } from '../components/HomeView.js';
+import { ReflectionView } from '../components/ReflectionView.js';
+import {
+  CREATOR_GITHUB_URL,
+  CreatorSignature,
+  SiteFooter,
+  SiteHeader,
+} from '../components/SiteChrome.js';
 import { calculateReflectionScore } from './scoring.js';
 import { getPsychoeducationRecommendation } from './recommendation.js';
 
@@ -160,6 +168,9 @@ describe('Audit Pra-Rilis — Metadata Global index.html & Ruang Bawah Grafik SV
     assert.equal((html.match(/<meta\b[^>]*name="theme-color"/gi) || []).length, 1);
     assert.ok(html.includes('<meta name="theme-color" content="#2c5e56" />'));
 
+    assert.equal((html.match(/<meta\b[^>]*name="author"/gi) || []).length, 1);
+    assert.ok(html.includes('<meta name="author" content="Yakob Yenbiser Marindal" />'));
+
     assert.equal((html.match(/<meta\b[^>]*property="og:title"/gi) || []).length, 1);
     assert.equal((html.match(/<meta\b[^>]*property="og:description"/gi) || []).length, 1);
     assert.equal((html.match(/<meta\b[^>]*property="og:type"/gi) || []).length, 1);
@@ -218,5 +229,71 @@ describe('Audit Pra-Rilis — Metadata Global index.html & Ruang Bawah Grafik SV
     assert.ok(printCss.includes('padding: 8pt 10pt 12pt;'));
     assert.ok(printCss.includes('overflow: visible;'));
     assert.ok(printCss.includes('padding-bottom: 2pt;'));
+  });
+});
+
+describe('Audit Creator Signature — Monogram SVG YM, Atribusi Dwibahasa, Tautan Pasif & Cetak A4', () => {
+  it('monogram YM adalah inline SVG 24x24 px dekoratif, hadir di footer seluruh tampilan, dan tidak hadir di header', () => {
+    const signatureHtml = CreatorSignature();
+    assert.ok(signatureHtml.includes('id="creator-monogram-svg"'));
+    assert.ok(signatureHtml.includes('<svg'));
+    assert.ok(signatureHtml.includes('width="24"'));
+    assert.ok(signatureHtml.includes('height="24"'));
+    assert.ok(signatureHtml.includes('aria-hidden="true"'));
+    assert.ok(signatureHtml.includes('focusable="false"'));
+    assert.ok(signatureHtml.includes('>YM</text>'));
+    assert.equal(/<img\b|<iframe\b|<script\b/i.test(signatureHtml), false);
+
+    const headerHtml = SiteHeader({ activeView: 'home' });
+    assert.equal(headerHtml.includes('creator-signature'), false);
+    assert.equal(headerHtml.includes('creator-monogram-svg'), false);
+
+    for (const viewHtml of [HomeView(), ReflectionView(), ResourcesView()]) {
+      assert.ok(viewHtml.includes('id="creator-signature"'));
+      assert.ok(viewHtml.includes('id="creator-monogram-svg"'));
+    }
+  });
+
+  it('teks atribusi berubah sesuai bahasa aktif ID dan EN serta menampilkan hak cipta dan lisensi MIT', () => {
+    setLanguage('id');
+    const footerId = SiteFooter();
+    assert.ok(footerId.includes('Dikembangkan oleh Yakob Yenbiser Marindal'));
+    assert.equal(footerId.includes('Developed by Yakob Yenbiser Marindal'), false);
+    assert.ok(footerId.includes('© 2026 · MIT License'));
+
+    setLanguage('en');
+    const footerEn = SiteFooter();
+    assert.ok(footerEn.includes('Developed by Yakob Yenbiser Marindal'));
+    assert.equal(footerEn.includes('Dikembangkan oleh Yakob Yenbiser Marindal'), false);
+    assert.ok(footerEn.includes('© 2026 · MIT License'));
+  });
+
+  it('tautan GitHub adalah elemen <a> pasif tanpa handler JS pada komponen maupun main.js', () => {
+    assert.equal(CREATOR_GITHUB_URL, 'https://github.com/yakobmarindal');
+    const signatureHtml = CreatorSignature();
+    const linkMatch = signatureHtml.match(/<a\b[^>]*id="creator-github-link"[^>]*>[\s\S]*?<\/a>/);
+    assert.ok(linkMatch);
+    const linkTag = linkMatch[0];
+
+    assert.ok(linkTag.includes('href="https://github.com/yakobmarindal"'));
+    assert.ok(linkTag.includes('target="_blank"'));
+    assert.ok(linkTag.includes('rel="noopener noreferrer"'));
+    assert.ok(linkTag.includes('>GitHub<'));
+    assert.equal(/\bonclick\s*=|\bdata-action\s*=/i.test(linkTag), false);
+
+    const mainJs = readFileSync(path.join(SRC_ROOT, 'main.js'), 'utf8');
+    assert.equal(mainJs.includes('creator-github-link'), false);
+    assert.equal(/github\.com/i.test(mainJs), false);
+  });
+
+  it('@media print menyembunyikan .creator-signature bersama .site-footer tanpa mengubah @page A4 portrait', () => {
+    const mainCss = readFileSync(path.join(SRC_ROOT, 'styles/main.css'), 'utf8');
+    const printBlockStart = mainCss.indexOf('@media print');
+    assert.ok(printBlockStart > 0);
+    const printCss = mainCss.slice(printBlockStart);
+
+    assert.ok(mainCss.includes('size: A4 portrait;'));
+    assert.ok(mainCss.includes('margin: 12mm 14mm;'));
+    assert.match(printCss, /\.site-footer,\s*\.creator-signature\b[\s\S]*?display:\s*none\s*!important;/);
   });
 });

@@ -329,11 +329,29 @@ describe('Integritas data Fitur #4 (6 referensi & 5 layanan) pada kedua bahasa',
       }
       assert.ok(html.includes('119') && html.includes('8'));
 
-      // Pastikan tepat 11 tautan eksternal aman di kedua bahasa
+      // Pastikan tepat 11 tautan eksternal aman di konten utama & 1 tautan GitHub pasif di footer pada kedua bahasa
+      const mainMatch = html.match(/<main\b[\s\S]*?<\/main>/);
+      const footerMatch = html.match(/<footer\b[\s\S]*?<\/footer>/);
+      assert.ok(mainMatch);
+      assert.ok(footerMatch);
+
+      const mainExternalAnchors = [
+        ...mainMatch[0].matchAll(/<a\b[^>]*href="https?:\/\/[^"]+"[^>]*>/g),
+      ].map((match) => match[0]);
+      assert.equal(mainExternalAnchors.length, 11);
+
+      const footerExternalAnchors = [
+        ...footerMatch[0].matchAll(/<a\b[^>]*href="https?:\/\/[^"]+"[^>]*>/g),
+      ].map((match) => match[0]);
+      assert.equal(footerExternalAnchors.length, 1);
+      assert.ok(footerExternalAnchors[0].includes('href="https://github.com/yakobmarindal"'));
+      assert.ok(footerExternalAnchors[0].includes('target="_blank"'));
+      assert.ok(footerExternalAnchors[0].includes('rel="noopener noreferrer"'));
+
       const externalAnchors = [
         ...html.matchAll(/<a\b[^>]*href="https?:\/\/[^"]+"[^>]*>/g),
       ].map((match) => match[0]);
-      assert.equal(externalAnchors.length, 11);
+      assert.equal(externalAnchors.length, 12);
       for (const anchor of externalAnchors) {
         assert.ok(anchor.includes('target="_blank"'));
         assert.ok(anchor.includes('rel="noopener noreferrer"'));
@@ -349,6 +367,8 @@ describe('Integritas data Fitur #4 (6 referensi & 5 layanan) pada kedua bahasa',
     assert.ok(enHtml.includes('Reference List (APA 7)'));
     assert.ok(idHtml.includes('Layanan dan Direktori Indonesia'));
     assert.ok(enHtml.includes('Indonesian Services & Directories'));
+    assert.ok(idHtml.includes('Dikembangkan oleh Yakob Yenbiser Marindal'));
+    assert.ok(enHtml.includes('Developed by Yakob Yenbiser Marindal'));
   });
 });
 

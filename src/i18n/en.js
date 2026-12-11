@@ -61,6 +61,11 @@ export const en = {
     externalLinkSrOnly: '(opens external site in a new tab)',
     footerText:
       'Interactive Self-Assessment & Psychoeducation Platform · Initial Focus: Academic Stress and Burnout in University Students',
+    creator: {
+      attribution: 'Developed by Yakob Yenbiser Marindal',
+      copyrightLicense: '© 2026 · MIT License',
+      githubLabel: 'GitHub',
+    },
     soundToggle: {
       labelOn: 'Sound: On',
       labelOff: 'Sound: Off',

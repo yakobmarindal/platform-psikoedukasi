@@ -59,6 +59,11 @@ export const id = {
     externalLinkSrOnly: '(membuka situs eksternal di tab baru)',
     footerText:
       'Platform Asesmen Mandiri & Psikoedukasi Interaktif · Fokus Awal: Stres dan Burnout Akademik Mahasiswa',
+    creator: {
+      attribution: 'Dikembangkan oleh Yakob Yenbiser Marindal',
+      copyrightLicense: '© 2026 · MIT License',
+      githubLabel: 'GitHub',
+    },
     soundToggle: {
       labelOn: 'Suara: Aktif',
       labelOff: 'Suara: Mati',
