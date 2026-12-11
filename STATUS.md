@@ -2,7 +2,7 @@
 
 - **Identitas:** `platform-psikoedukasi` | Jalur B | Fokus: Stres dan Burnout Akademik Mahasiswa
 - **Teknologi:** Vite `8.4.2` + HTML5/CSS3/Vanilla JS ES Modules + Node.js built-in test runner (tanpa dependensi baru)
-- **Baseline:** Branch `main` (commit #11 `eef6029` → menuju Commit #12) | Fitur #1–#6, audit pra-rilis & lisensi MIT selesai | `RENCANA.md` tidak diubah
+- **Baseline:** Branch `main` (commit #12 `532fc17` → menuju Commit #13) | Fitur #1–#6, audit pra-rilis, lisensi MIT, & Creator Signature selesai | `RENCANA.md` tidak diubah
 - **Status Publikasi:** **LIVE / PUBLISHED** — Situs Live: `https://platform-psikoedukasi.netlify.app` | GitHub: `https://github.com/yakobmarindal/platform-psikoedukasi`
 
 ## Keputusan Terkunci (Fase 1)
@@ -10,28 +10,24 @@
 - **Data Kanonis:** `src/data/references.js` (6 referensi APA 7, 5 DOI, 5 layanan bantuan, catatan konseling kampus)
 - **Privasi Sisi Klien:** State *in-memory* sesi; tanpa storage browser, cookie aplikasi, analitik, atau pengiriman data server
 
-## Status Audit Pra-Rilis Global (10 Des 2026) — Selesai Terverifikasi (Commit #9 `5915335`)
-- **Keamanan & XSS:** Audit 14 sink `innerHTML` (`src/main.js`) & 8 komponen (`src/components/`); 0 celah XSS runtime; escaping & validasi URL `http:`/`https:` pada 6 komponen
-- **Privasi & Pelacakan:** Audit `src/`, `index.html`, `dist/`: 0 `localStorage`, 0 `sessionStorage`, 0 `document.cookie`, 0 `XMLHttpRequest`, 0 tracker/font eksternal; audio default mati (`enabled = false`)
-- **Integritas APA 7, Layanan & Tautan:** 6 referensi APA 7 utuh; 5 DOI aktif; 5 layanan bantuan (3 ID + 2 global) & catatan konseling kampus utuh; seluruh tautan eksternal memakai `target="_blank" rel="noopener noreferrer"`
-- **Perbaikan SVG Cetak A4 & Metadata:** `DimensionChart.js` (`viewBox="0 0 380 256"`) & `@media print` `main.css`; metadata global `index.html` (`theme-color`, `og:*`, `twitter:card`) lengkap tanpa duplikasi
-- **Lokalisasi & Dokumentasi:** Paritas penuh `id.js`/`en.js` terjaga; `README.md` publik dibuat
+## Riwayat Checkpoint #9–#12 (Selesai Terverifikasi)
+- **Checkpoint #9 (`5915335`, 10 Des 2026):** Audit pra-rilis global (XSS/escaping 6 komponen, privasi 0 storage/tracker, 6 APA 7 + 5 layanan utuh, perbaikan SVG cetak A4 `viewBox="0 0 380 256"`, metadata `index.html`, paritas `id.js`/`en.js`, `README.md`).
+- **Checkpoint #10 (`14ec34e`):** Berkas `LICENSE` MIT penuh (`Copyright (c) 2026 Yakob Yenbiser Marindal`), `"license": "MIT"` pada `package.json`, dan pembaruan `README.md`.
+- **Checkpoint #11 (`eef6029`):** Publikasi live Netlify diverifikasi (PDF A4 2 halaman); `index.html` memuat 1 `canonical` & 1 `og:url` ke `https://platform-psikoedukasi.netlify.app/`; `README.md` & `audit.test.js` diperbarui.
+- **Checkpoint #12 (`532fc17`):** Creator Signature di `SiteChrome.js`/`main.css` (monogram inline SVG `YM` 24×24 px dekoratif, atribusi dwibahasa ID/EN, `© 2026 · MIT License`, tautan pasif `#creator-github-link`), `<meta name="author">`, cetak A4 2 halaman, 99/99 unit test.
 
-## Riwayat Checkpoint #10 & #11 (Selesai)
-- **Checkpoint #10 (`14ec34e`):** Berkas `LICENSE` MIT penuh (`Copyright (c) 2026 Yakob Yenbiser Marindal`), `"license": "MIT"` pada `package.json`, dan pembaruan `README.md` (lisensi MIT & repositori GitHub resmi).
-- **Checkpoint #11 (`eef6029`):** Publikasi live Netlify diverifikasi pengguna (PDF A4 2 halaman); `index.html` memuat tepat 1 `canonical` & 1 `og:url` ke `https://platform-psikoedukasi.netlify.app/`; `README.md` & `audit.test.js` diperbarui.
-
-## Identitas Kreator & Atribusi Footer Dwibahasa (Checkpoint #12)
-- **Creator Signature (`SiteChrome.js`, `main.css`):** Monogram inline SVG `YM` (24×24 px, `aria-hidden="true"`, `focusable="false"`, variabel tema proyek), atribusi dwibahasa ID/EN (`id.js`/`en.js`), `© 2026 · MIT License` (terverifikasi dari `LICENSE`), dan tautan pasif `<a id="creator-github-link" href="https://github.com/yakobmarindal" target="_blank" rel="noopener noreferrer">`.
-- **Metadata & Cetak A4:** `<meta name="author" content="Yakob Yenbiser Marindal" />` ditambahkan tepat 1 kali di `index.html`; `.creator-signature` disembunyikan pada `@media print` di `src/styles/main.css` tanpa mengubah konfigurasi halaman A4.
-- **Pengujian & Zero-Tracking:** Assertion footer terarah pada `references.test.js` & `i18n.test.js` (11 tautan `<main>` + 1 tautan GitHub pasif `<footer>` = 12); uji regresi ditambahkan pada `audit.test.js` & `usp.test.js`.
-- **Unit Test (`node --test`):** Lulus **99/99** (`exit code 0`, 30 suites, 0 gagal, 0 dilewati).
-- **Build Produksi (`npm run build`):** Berhasil (`exit code 0`, **24 modul**, 0 error, 0 warning); `dist/` siap.
-- **Verifikasi Browser & PDF A4:** Chrome Headless pada `dist/` (0 request eksternal, 0 console/page error, 0 overflow di `320px`–`1280px` ID/EN); cetak PDF A4 tepat **2 halaman** portrait pada 4 skenario (`ID 0/3`, `ID 3/3`, `EN 0/3`, `EN 3/3`).
-- **Git Commit #12:** Dibuat lokal di `main` dengan pesan `feat: tambahkan identitas kreator monogram YM dan atribusi footer dwibahasa`.
+## Upgrade Fitur Berbagi Undangan Dwibahasa Zero-Tracking (Menuju Commit #13)
+- **Penggantian Fitur Lama:** Menghapus `src/logic/share.js`, `#footer-share-box`/`#footer-share-btn` (`SiteFooter`), `#summary-share-btn` (`ScoreSummaryCard`), `bindShareButtons()` (`main.js`), serta CSS Share usang; tidak ada tombol atau handler Share ganda.
+- **Modul Kanonis (`src/logic/sharePlatform.js`):** `CANONICAL_APP_URL`, pure function `buildSharePayload(language)` ID/EN beku (`Object.freeze`) terisolasi dari data sesi/asesmen (pemisahan `text` tanpa URL akhir, `url`, dan `clipboardText`), serta `createShareAdapter` via DI (Clipboard API, fallback textarea sementara dengan cleanup & pemulihan fokus, Web Share API dengan penanganan `AbortError` senyap).
+- **Integrasi Header, i18n, & CSS (`SiteChrome.js`, `main.js`, `id.js`/`en.js`, `main.css`):** Tombol tunggal `#share-toggle-btn` berdampingan pengalih bahasa ID | EN dan panel disclosure nonmodal `#share-panel` dibangun murni lewat DOM API tanpa `innerHTML`, paritas kamus ID/EN 100%, dukungan Escape/fokus/`aria-live`, `prefers-reduced-motion`, dan isolasi `@media print`.
+- **Pengujian & Audit Privasi:** Suite `sharePlatform.test.js`, `ui.test.js`, `privacy.test.js`, dan pembaruan `usp.test.js` lulus **119/119** via `node --test` (`exit code 0`, 38 suites, 0 gagal, 0 dilewati); 0 storage persisten, 0 network API, 0 resource/widget eksternal, 0 `innerHTML` pada jalur Share.
+- **Build Produksi (`npm run build`):** Berhasil (`exit code 0`, **24 modul**, 0 error, 0 warning); modul `sharePlatform.js` terbundel di `dist/`.
+- **Verifikasi Chrome Headless (`Chrome/158.0.8127.108`, CDP pada `dist/`):** 0 console/page error, 0 request eksternal, 0 horizontal overflow & 0 overlap header di `320px`–`1280px` (tertutup/terbuka), kontras Share 4.25:1–15.22:1, Clipboard API nyata + fallback + gagal + Web Share (mock) + Escape/fokus + ganti bahasa ID/EN + preservasi state refleksi terverifikasi.
+- **Verifikasi Cetak PDF A4 (Panel Share Terbuka):** 4 skenario (`ID 0/3`, `ID 3/3`, `EN 0/3`, `EN 3/3`) menghasilkan tepat **2 halaman** A4 portrait (`594.96×841.92 pt`), seluruh elemen Share `display: none`, dan 0 teks undangan Share tercetak.
+- **Target Pesan Commit #13 (lokal di `main`):** `feat: tingkatkan fitur berbagi pesan undangan dwibahasa zero-tracking`.
 
 ## Keterbatasan Tersisa
-- Audit privasi mencakup kode aplikasi sisi klien; log akses server/hosting, cache peramban, dan jaringan pengguna berada di luar cakupan audit kode.
+- Audit privasi mencakup kode aplikasi sisi klien; log akses server/hosting, cache peramban, dan jaringan pengguna berada di luar cakupan audit kode. Web Share API diuji melalui mock pada Chrome Headless tanpa mengirim ke aplikasi penerima nyata.
 
 ## Tahap Berikutnya
-- **Push manual commit #12** ke `origin/main` oleh pengguna melalui PowerShell.
+- Verifikasi commit lokal #13 di `main` dan push manual ke `origin/main` oleh pengguna melalui PowerShell.

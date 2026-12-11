@@ -82,17 +82,21 @@ export const en = {
       shortScope: 'Processed in browser session memory with no app trackers.',
     },
     share: {
-      buttonLabel: 'Share Platform Link',
-      buttonAria: 'Copy public platform link without including personal scores or responses',
-      inviteText:
-        'Explore academic stress and burnout through an educational self-reflection on the Interactive Self-Assessment & Psychoeducation Platform:',
-      privacyHint:
-        'Copies only the public platform URL and a general invitation (no scores, answers, or personal plan).',
-      copiedSuccess:
-        'Platform link copied to clipboard without including any of your personal data.',
-      copyFallback:
-        'Automatic copying is unavailable in this browser. You can select and copy the link below manually.',
-      manualLabel: 'Copy the platform link manually:',
+      toggleLabel: 'Share',
+      panelTitle: 'Share this platform',
+      privacyNote: 'Your assessment answers and private reflection notes are not included.',
+      previewLabel: 'Invitation message preview',
+      copyButton: 'Copy Invite & Link',
+      nativeShareButton: 'Share via Device',
+      closeButton: 'Close',
+      copiedSuccess: 'Copied! Ready to paste into WhatsApp or another messaging app.',
+      copyUnsupported:
+        'Automatic copying is unavailable. Copy the message from the preview.',
+      copyFailed:
+        'Automatic copying failed. Copy the message directly from the preview.',
+      nativeShareSuccess: 'Invitation is ready to share via your chosen app.',
+      nativeShareFailed:
+        'Device sharing could not be completed. Copy the message from the preview.',
     },
     print: {
       buttonLabel: 'Print / Save PDF',

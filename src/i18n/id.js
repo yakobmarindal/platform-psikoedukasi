@@ -80,17 +80,21 @@ export const id = {
       shortScope: 'Diproses di memori sesi peramban tanpa pelacak aplikasi.',
     },
     share: {
-      buttonLabel: 'Bagikan Tautan Platform',
-      buttonAria: 'Salin tautan umum platform tanpa menyertakan skor atau jawaban pribadi',
-      inviteText:
-        'Kenali pengalaman stres dan burnout akademik secara reflektif dan edukatif melalui Platform Asesmen Mandiri & Psikoedukasi Interaktif:',
-      privacyHint:
-        'Hanya menyalin URL publik platform & ajakan umum (tanpa skor, jawaban, atau rencana pribadi).',
-      copiedSuccess:
-        'Tautan platform berhasil disalin ke papan klip tanpa menyertakan data pribadi Anda.',
-      copyFallback:
-        'Penyalinan otomatis tidak tersedia di peramban ini. Anda dapat memilih dan menyalin tautan di bawah secara manual.',
-      manualLabel: 'Salin tautan platform secara manual:',
+      toggleLabel: 'Bagikan',
+      panelTitle: 'Bagikan platform ini',
+      privacyNote: 'Jawaban asesmen dan catatan refleksi pribadi Anda tidak ikut dibagikan.',
+      previewLabel: 'Pratinjau pesan undangan',
+      copyButton: 'Salin Pesan & Tautan',
+      nativeShareButton: 'Bagikan via Aplikasi',
+      closeButton: 'Tutup',
+      copiedSuccess: 'Tersalin! Siap ditempel ke WhatsApp atau pesan lain.',
+      copyUnsupported:
+        'Penyalinan otomatis tidak tersedia. Salin pesan dari kotak pratinjau.',
+      copyFailed:
+        'Penyalinan otomatis gagal. Salin pesan langsung dari kotak pratinjau.',
+      nativeShareSuccess: 'Undangan siap dibagikan melalui aplikasi pilihan Anda.',
+      nativeShareFailed:
+        'Berbagi melalui aplikasi tidak tersedia saat ini. Salin pesan dari kotak pratinjau.',
     },
     print: {
       buttonLabel: 'Cetak / Simpan PDF',

@@ -140,42 +140,12 @@ export function ScoreSummaryCard(result) {
         >
           ${t('common.print.buttonLabel')}
         </button>
-        <button
-          type="button"
-          id="summary-share-btn"
-          class="btn-secondary"
-          data-action="share-platform"
-          data-share-scope="summary"
-          aria-label="${escapeHtml(t('common.share.buttonAria'))}"
-        >
-          ${t('common.share.buttonLabel')}
-        </button>
         <button type="button" id="reset-reflection-btn" class="btn-secondary">
           ${t('reflection.summary.resetButton')}
         </button>
         <button type="button" id="summary-home-btn" class="btn-ghost" data-action="go-home">
           ${t('common.actions.backToHome')}
         </button>
-      </div>
-
-      <div
-        id="summary-share-feedback"
-        class="share-feedback"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-      ></div>
-      <div id="summary-share-manual" class="share-manual-box" hidden>
-        <label class="share-manual-box__label" for="summary-share-input">
-          ${t('common.share.manualLabel')}
-        </label>
-        <input
-          type="text"
-          id="summary-share-input"
-          class="share-manual-input"
-          readonly
-          value=""
-        />
       </div>
     </section>
   `;

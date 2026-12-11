@@ -47,7 +47,11 @@ import {
   setSoundEnabled,
   toggleSound,
 } from './sound.js';
-import { buildSafePlatformUrl, buildSafeShareText, copySharePayload } from './share.js';
+import {
+  buildSharePayload,
+  CANONICAL_APP_URL,
+  createShareAdapter,
+} from './sharePlatform.js';
 
 const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(CURRENT_DIR, '../..');
@@ -534,64 +538,58 @@ describe('C. Sistem Efek Suara Lembut Opsional (sound.js)', () => {
   });
 });
 
-describe('D. Bagikan Tautan Aman & Audit Privasi Kode Sumber', () => {
-  it('membentuk URL publik bersih tanpa query/fragment dan tanpa skor, jawaban, atau zona pengguna', () => {
-    const cleanUrl = buildSafePlatformUrl(
-      'https://psikoedukasi.example.org/app?score=21&zone=high-load#secret',
-    );
-    assert.equal(cleanUrl, 'https://psikoedukasi.example.org/app');
-    assert.equal(cleanUrl.includes('?'), false);
-    assert.equal(cleanUrl.includes('#'), false);
-    assert.equal(buildSafePlatformUrl('javascript:alert(1)'), '');
+describe('D. Bagikan Undangan Kanonis & Audit Privasi Kode Sumber', () => {
+  it('membentuk payload undangan kanonis ID/EN tanpa query/fragment dan tanpa skor, jawaban, atau zona pengguna', () => {
+    const idPayload = buildSharePayload('id');
+    const enPayload = buildSharePayload('en');
 
-    const text = buildSafeShareText({
-      url: 'https://psikoedukasi.example.org/?academic=9#result',
-      inviteMessage: idDict.common.share.inviteText,
-    });
-    assert.ok(text.includes('https://psikoedukasi.example.org/'));
-    assert.equal(text.includes('academic=9'), false);
-    assert.equal(text.includes('score'), false);
-    assert.equal(text.includes('high-load'), false);
+    assert.equal(idPayload.url, CANONICAL_APP_URL);
+    assert.equal(enPayload.url, CANONICAL_APP_URL);
+    assert.equal(idPayload.url.includes('?'), false);
+    assert.equal(idPayload.url.includes('#'), false);
+    assert.equal(idPayload.text.includes(CANONICAL_APP_URL), false);
+    assert.equal(idPayload.clipboardText, `${idPayload.text}\n${CANONICAL_APP_URL}`);
+    assert.equal(enPayload.clipboardText, `${enPayload.text}\n${CANONICAL_APP_URL}`);
+    assert.equal(idPayload.clipboardText.includes('academic=9'), false);
+    assert.equal(idPayload.clipboardText.includes('high-load'), false);
   });
 
-  it('menangani Clipboard API, fallback execCommand, dan kegagalan tanpa klaim sukses palsu', async () => {
-    const clipboardRes = await copySharePayload({
-      text: 'https://example.org/',
-      navigatorObj: {
-        clipboard: {
-          writeText: async () => {},
+  it('menangani Clipboard API, fallback textarea, dan ketidaktersediaan tanpa klaim sukses palsu', async () => {
+    let writtenText = '';
+    const clipboardAdapter = createShareAdapter({
+      clipboard: {
+        writeText: async (text) => {
+          writtenText = text;
         },
       },
       documentObj: null,
     });
+    const clipboardRes = await clipboardAdapter.copyInvite('id');
     assert.deepEqual(clipboardRes, {
-      ok: true,
+      status: 'copied',
       method: 'clipboard',
-      text: 'https://example.org/',
     });
+    assert.equal(writtenText, buildSharePayload('id').clipboardText);
 
     // Fallback ke execCommand saat clipboard gagal
     let appended = false;
     let removed = false;
     const fakeTextarea = {
       value: '',
+      readOnly: false,
       style: {},
       setAttribute() {},
       focus() {},
       select() {},
-      parentNode: {
-        removeChild() {
-          removed = true;
-        },
+      setSelectionRange() {},
+      remove() {
+        removed = true;
       },
     };
-    const fallbackRes = await copySharePayload({
-      text: 'https://example.org/',
-      navigatorObj: {
-        clipboard: {
-          writeText: async () => {
-            throw new Error('Permission denied');
-          },
+    const fallbackAdapter = createShareAdapter({
+      clipboard: {
+        writeText: async () => {
+          throw new Error('Permission denied');
         },
       },
       documentObj: {
@@ -604,21 +602,22 @@ describe('D. Bagikan Tautan Aman & Audit Privasi Kode Sumber', () => {
         execCommand: (cmd) => cmd === 'copy',
       },
     });
+    const fallbackRes = await fallbackAdapter.copyInvite('en');
     assert.equal(appended, true);
     assert.equal(removed, true);
-    assert.equal(fallbackRes.ok, true);
-    assert.equal(fallbackRes.method, 'execCommand');
+    assert.deepEqual(fallbackRes, {
+      status: 'copied',
+      method: 'fallback',
+    });
 
-    // Gagal total -> ok wajib false (tidak boleh mengklaim berhasil)
-    const manualRes = await copySharePayload({
-      text: 'https://example.org/',
-      navigatorObj: null,
+    // Tidak didukung sama sekali -> status wajib unsupported (bukan sukses palsu)
+    const unsupportedAdapter = createShareAdapter({
+      clipboard: null,
       documentObj: null,
     });
-    assert.deepEqual(manualRes, {
-      ok: false,
-      method: 'manual',
-      text: 'https://example.org/',
+    const unsupportedRes = await unsupportedAdapter.copyInvite('id');
+    assert.deepEqual(unsupportedRes, {
+      status: 'unsupported',
     });
   });
 

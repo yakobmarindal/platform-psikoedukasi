@@ -3174,74 +3174,208 @@ h4:focus:not(:focus-visible),
   margin-inline: var(--space-1);
 }
 
-.share-box {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.share-box__btn {
+/* Kontrol Bagikan / Share Header & Panel Disclosure Nonmodal */
+.share-control {
+  display: inline-flex;
+  align-items: center;
   max-width: 100%;
 }
 
-.share-box__hint {
+.share-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid #6b7f79;
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
-  line-height: 1.5;
-  color: var(--color-text-muted);
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
-.share-feedback {
+.share-toggle:hover {
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-accent);
+  color: var(--color-text-primary);
+}
+
+.share-toggle.is-active,
+.share-toggle[aria-expanded='true'] {
+  background-color: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+  font-weight: 700;
+}
+
+.share-toggle:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.share-toggle__icon {
+  flex-shrink: 0;
+}
+
+.share-panel-slot {
+  display: block;
+}
+
+.share-panel {
+  width: 100%;
+  padding-bottom: var(--space-4);
+  animation: usp-fade-up 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.share-panel[hidden] {
   display: none;
-  margin-top: var(--space-2);
+}
+
+.share-panel__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 100%;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-accent-border);
+  border-top: 3px solid var(--color-accent);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.share-panel__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.share-panel__title {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  line-height: var(--line-height-tight);
+  color: var(--color-text-primary);
+  overflow-wrap: break-word;
+}
+
+.share-panel__close {
+  min-height: 2.25rem;
+  padding: 0.25rem var(--space-3);
+  border-color: #6b7f79;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xs);
+}
+
+.share-panel__privacy {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   background-color: var(--color-accent-soft);
   border: 1px solid var(--color-accent-border);
   color: var(--color-accent-text);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
+  overflow-wrap: break-word;
 }
 
-.share-feedback.is-visible {
+.share-panel__preview-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.share-panel__preview-label {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.share-panel__preview {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 11.5rem;
+  padding: var(--space-3);
+  border: 1px solid #6b7f79;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xs);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  resize: vertical;
+}
+
+.share-panel__preview:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.share-panel__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.share-panel__btn {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.share-panel__btn--native {
+  border-color: var(--color-accent);
+}
+
+.share-panel__status {
+  display: none;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.share-panel__status.is-visible {
   display: block;
 }
 
-.share-feedback.is-fallback {
+.share-panel__status.is-success {
+  background-color: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-accent-text);
+}
+
+.share-panel__status.is-warning {
   background-color: var(--color-notice-bg);
-  border-color: var(--color-notice-border);
+  border: 1px solid var(--color-notice-border);
   color: var(--color-notice-heading);
 }
 
-.share-manual-box {
-  width: 100%;
-  margin-top: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface-subtle);
-  border: 1px solid var(--color-border-strong);
-}
-
-.share-manual-box__label {
-  display: block;
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin-bottom: var(--space-1);
-}
-
-.share-manual-input {
-  width: 100%;
-  min-height: 2.375rem;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-surface);
-  color: var(--color-text-primary);
-  font-family: inherit;
-  font-size: var(--font-size-xs);
+.share-panel__status.is-error {
+  background-color: var(--color-validation-bg);
+  border: 1px solid var(--color-validation-border);
+  color: var(--color-validation-text);
 }
 
 /* Elemen khusus cetak (disembunyikan di layar) */
@@ -3451,9 +3585,25 @@ h4:focus:not(:focus-visible),
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .site-footer__utility {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    align-items: start;
+  .share-panel {
+    max-width: 34rem;
+    margin-left: auto;
+  }
+
+  .share-panel__card {
+    padding: var(--space-5);
+  }
+
+  .share-panel__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .share-panel__btn {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 11rem;
   }
 
   .creator-signature {
@@ -3540,6 +3690,13 @@ h4:focus:not(:focus-visible),
   .micro-break__halo {
     transform: none !important;
   }
+
+  .share-panel,
+  .share-panel__card,
+  .share-toggle {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* 15. Gaya Cetak / Simpan PDF — Optimasi Pagination A4 Maksimal 2 Halaman */
@@ -3603,8 +3760,18 @@ h4:focus:not(:focus-visible),
   .action-plan-print-hint,
   .action-plan-empty__screen,
   .plan-selected-item__remove,
-  .share-feedback,
-  .share-manual-box,
+  #share-control-slot,
+  #share-panel-slot,
+  #share-toggle-btn,
+  #share-panel,
+  .share-control,
+  .share-toggle,
+  .share-panel-slot,
+  .share-panel,
+  .share-panel__preview,
+  .share-panel__privacy,
+  .share-panel__status,
+  .share-panel__btn--native,
   .privacy-badge--compact,
   button {
     display: none !important;

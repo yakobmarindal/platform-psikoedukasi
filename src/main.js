@@ -13,8 +13,10 @@ import {
   ScoreSummaryCard,
 } from './components/ReflectionView.js';
 import { ResourcesView } from './components/ResourcesView.js';
+import { mountHeaderShareControl } from './components/SiteChrome.js';
 import { REFLECTION_ITEMS } from './data/reflectionItems.js';
 import {
+  getLanguage,
   getTranslations,
   setLanguage,
   subscribeLanguageChange,
@@ -30,7 +32,7 @@ import {
 } from './logic/actionPlan.js';
 import { getPsychoeducationRecommendation, getZoneCardById } from './logic/recommendation.js';
 import { calculateReflectionScore } from './logic/scoring.js';
-import { buildSafePlatformUrl, buildSafeShareText, copySharePayload } from './logic/share.js';
+import { createShareAdapter } from './logic/sharePlatform.js';
 import {
   isSoundEnabled,
   playResultChord,
@@ -72,6 +74,20 @@ const appState = {
 };
 
 const microBreakTimer = createMicroBreakTimerController();
+
+const hasBrowserNavigator = typeof navigator !== 'undefined' && navigator !== null;
+const isNativeShareSupported = hasBrowserNavigator && typeof navigator.share === 'function';
+const shareAdapter = createShareAdapter({
+  clipboard: hasBrowserNavigator && navigator.clipboard ? navigator.clipboard : null,
+  shareFn: isNativeShareSupported ? navigator.share.bind(navigator) : null,
+  documentObj: typeof document !== 'undefined' ? document : null,
+});
+
+const shareUiState = {
+  isOpen: false,
+  status: null,
+};
+let activeShareController = null;
 
 function ensureViewAnnouncer() {
   let announcer = document.querySelector('#view-announcer');
@@ -135,6 +151,8 @@ function cleanupReflectionLifecycle(nextView) {
 
 function navigateTo(view, options = {}) {
   cleanupReflectionLifecycle(view);
+  shareUiState.isOpen = false;
+  shareUiState.status = null;
 
   if (view === 'home') {
     renderHome({ focusHeading: options.focusHeading !== false, announce: true });
@@ -238,50 +256,38 @@ function bindSoundToggle() {
   });
 }
 
-function bindShareButtons(container = appRoot) {
-  if (!container) {
+function cleanupShareControl() {
+  if (activeShareController) {
+    activeShareController.destroy();
+    activeShareController = null;
+  }
+}
+
+function mountShareControlInHeader() {
+  cleanupShareControl();
+  if (!appRoot) {
     return;
   }
 
-  container.querySelectorAll('[data-action="share-platform"]').forEach((shareBtn) => {
-    shareBtn.addEventListener('click', async () => {
-      const scope = shareBtn.dataset.shareScope === 'summary' ? 'summary' : 'footer';
-      const feedbackEl = appRoot ? appRoot.querySelector(`#${scope}-share-feedback`) : null;
-      const manualBox = appRoot ? appRoot.querySelector(`#${scope}-share-manual`) : null;
-      const manualInput = appRoot ? appRoot.querySelector(`#${scope}-share-input`) : null;
+  const triggerContainer = appRoot.querySelector('#share-control-slot');
+  const panelContainer = appRoot.querySelector('#share-panel-slot');
+  if (!triggerContainer || !panelContainer) {
+    return;
+  }
 
-      const safeUrl = buildSafePlatformUrl(window.location.href);
-      const shareText = buildSafeShareText({
-        url: safeUrl,
-        inviteMessage: t('common.share.inviteText'),
-      });
-
-      const copyResult = await copySharePayload({ text: shareText });
-
-      if (copyResult.ok) {
-        if (manualBox) {
-          manualBox.hidden = true;
-        }
-        if (feedbackEl) {
-          feedbackEl.textContent = t('common.share.copiedSuccess');
-          feedbackEl.classList.add('is-visible');
-          feedbackEl.classList.remove('is-fallback');
-        }
-      } else {
-        if (feedbackEl) {
-          feedbackEl.textContent = t('common.share.copyFallback');
-          feedbackEl.classList.add('is-visible', 'is-fallback');
-        }
-        if (manualBox && manualInput) {
-          manualInput.value = shareText;
-          manualBox.hidden = false;
-          focusElementSafely(manualInput);
-          if (typeof manualInput.select === 'function') {
-            manualInput.select();
-          }
-        }
-      }
-    });
+  activeShareController = mountHeaderShareControl({
+    triggerContainer,
+    panelContainer,
+    documentObj: document,
+    shareAdapter,
+    language: getLanguage(),
+    isNativeShareSupported,
+    initialOpen: shareUiState.isOpen,
+    initialStatus: shareUiState.status,
+    onStateChange: (nextState) => {
+      shareUiState.isOpen = nextState.isOpen;
+      shareUiState.status = nextState.status;
+    },
   });
 }
 
@@ -307,12 +313,13 @@ function renderHome({ focusHeading = false, announce = false } = {}) {
   updateNavigationHistory('home');
   appState.navigation.highlightRefId = null;
   syncDocumentMetadata('home');
+  cleanupShareControl();
   appRoot.innerHTML = HomeView({ soundEnabled: isSoundEnabled() });
 
   bindPrimaryNavigation();
   bindLanguageSwitcher();
   bindSoundToggle();
-  bindShareButtons();
+  mountShareControlInHeader();
 
   const startButton = appRoot.querySelector('#start-reflection-btn');
   if (startButton) {
@@ -353,6 +360,7 @@ function renderResources({
   updateNavigationHistory('resources');
   appState.navigation.highlightRefId = targetRefId || null;
   syncDocumentMetadata('resources');
+  cleanupShareControl();
 
   appRoot.innerHTML = ResourcesView({
     highlightRefId: targetRefId,
@@ -369,7 +377,7 @@ function renderResources({
   bindPrimaryNavigation();
   bindLanguageSwitcher();
   bindSoundToggle();
-  bindShareButtons();
+  mountShareControlInHeader();
 
   const backHomeBtn = appRoot.querySelector('#resources-back-home-btn');
   if (backHomeBtn) {
@@ -424,6 +432,7 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
   updateNavigationHistory('reflection');
   appState.navigation.highlightRefId = null;
   syncDocumentMetadata('reflection');
+  cleanupShareControl();
 
   appRoot.innerHTML = ReflectionView({
     answers: appState.reflection.answers,
@@ -439,7 +448,7 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
   bindPrimaryNavigation();
   bindLanguageSwitcher();
   bindSoundToggle();
-  bindShareButtons();
+  mountShareControlInHeader();
 
   const form = appRoot.querySelector('#reflection-form');
   const progressText = appRoot.querySelector('#progress-text');
@@ -542,7 +551,6 @@ function renderReflection({ focusHeading = false, announce = false } = {}) {
     }
 
     bindPrintButtons(summarySlot);
-    bindShareButtons(summarySlot);
   }
 
   function announceMicroBreak(message) {
