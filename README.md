@@ -40,7 +40,8 @@ Sebelum dan selama menggunakan platform ini, pengguna perlu memahami batasan ber
    - **Grafik Profil Tiga Dimensi SVG:** Grafik batang horizontal *inline* SVG aksesibel pada skala sub-skor 0–9.
    - **Jeda Mikro 90 Detik:** Timer interaktif 3 fase (30 detik per fase) dengan kontrol Mulai, Jeda, dan Ulangi.
    - **Efek Suara Lembut Opsional:** Berbasis Web Audio API murni dalam kondisi *default* **mati** (*off*), aktif hanya jika dinyalakan pengguna.
-   - **Penyusun Rencana Pemulihan 72 Jam & Cetak PDF A4:** Memilih 1–3 strategi kanonis, tombol Bagikan Tautan Platform yang menyalin URL publik bersih, serta tata letak cetak/PDF A4 portrait maksimal 2 halaman lengkap dengan disclaimer non-diagnosis dan daftar pustaka APA 7 relevan.
+   - **Penyusun Rencana Pemulihan 72 Jam & Cetak PDF A4:** Memilih 1–3 strategi kanonis serta tata letak cetak/PDF A4 portrait tepat 2 halaman lengkap dengan disclaimer non-diagnosis dan daftar pustaka APA 7 relevan.
+   - **Berbagi Pesan Undangan Dwibahasa Zero-Tracking:** Kontrol tunggal `#share-toggle-btn` dan panel *disclosure* nonmodal `#share-panel` di header samping pengalih bahasa **ID | EN** (`src/logic/sharePlatform.js` & `mountHeaderShareControl()` di `src/components/SiteChrome.js`). Mendukung pesan undangan dwibahasa ID/EN dengan URL publik kanonis, Clipboard API + *fallback* `<textarea readonly>` (dengan pembersihan elemen dan pemulihan fokus), Web Share API kondisional + penanganan `AbortError` senyap, isolasi penuh dari data asesmen/refleksi, nol `innerHTML` di jalur Share (dirakit murni via DOM API), serta tersembunyi otomatis di `@media print`.
 
 ---
 
@@ -63,6 +64,55 @@ Materi edukasi dan strategi pengelolaan diri pada platform ini merujuk pada enam
 - **Frontend:** HTML5 semantik, CSS3 (tipografi sistem tanpa font eksternal, responsif, dukungan `prefers-reduced-motion` dan `@media print` A4), Vanilla JavaScript ES Modules tanpa framework atau dependensi runtime tambahan
 - **Audio Opsional:** Web Audio API bawaan peramban (default nonaktif)
 - **Pengujian:** Node.js built-in test runner (`node --test`)
+
+---
+
+## Struktur Direktori
+
+```text
+platform-psikoedukasi/
+├── index.html
+├── package.json
+├── README.md
+├── STATUS.md
+├── LICENSE
+└── src/
+    ├── main.js
+    ├── components/
+    │   ├── ActionPlanBuilder.js
+    │   ├── DimensionChart.js
+    │   ├── HomeView.js
+    │   ├── MicroBreakTimer.js
+    │   ├── PsychoeducationSection.js
+    │   ├── ReflectionView.js
+    │   ├── ResourcesView.js
+    │   └── SiteChrome.js
+    ├── data/
+    │   ├── psychoeducationCards.js
+    │   ├── references.js
+    │   └── reflectionItems.js
+    ├── i18n/
+    │   ├── en.js
+    │   ├── i18n.js
+    │   └── id.js
+    ├── logic/
+    │   ├── actionPlan.js
+    │   ├── audit.test.js
+    │   ├── i18n.test.js
+    │   ├── privacy.test.js
+    │   ├── recommendation.js
+    │   ├── recommendation.test.js
+    │   ├── references.test.js
+    │   ├── scoring.js
+    │   ├── scoring.test.js
+    │   ├── sharePlatform.js
+    │   ├── sharePlatform.test.js
+    │   ├── sound.js
+    │   ├── ui.test.js
+    │   └── usp.test.js
+    └── styles/
+        └── main.css
+```
 
 ---
 
@@ -100,7 +150,18 @@ Pengujian menggunakan test runner bawaan Node.js tanpa pustaka pengujian tambaha
 node --test
 ```
 
-Rangkaian uji mencakup validasi skema dan batas skor (`scoring.test.js`), pemetaan rekomendasi zona serta skor seri dimensi (`recommendation.test.js`), integritas 6 referensi APA 7 dan 5 layanan bantuan (`references.test.js`), kesejajaran kamus dwibahasa ID/EN (`i18n.test.js`), fitur USP & audit privasi kode (`usp.test.js`), serta verifikasi keamanan/metadata/SVG pra-rilis (`audit.test.js`).
+Status rangkaian unit test terbaru: **`119/119` lulus (`38` suites, `0` gagal, `0` skipped, `0` todo)**.
+
+Rangkaian uji mencakup validasi skema dan batas skor (`scoring.test.js`), pemetaan rekomendasi zona serta skor seri dimensi (`recommendation.test.js`), integritas 6 referensi APA 7 dan 5 layanan bantuan (`references.test.js`), kesejajaran kamus dwibahasa ID/EN (`i18n.test.js`), fitur USP (`usp.test.js`), logika payload undangan dwibahasa/Clipboard API/fallback/Web Share API (`sharePlatform.test.js`), interaksi DOM & aksesibilitas panel Share tanpa `innerHTML` (`ui.test.js`), audit privasi zero-tracking & sterilitas jalur Share (`privacy.test.js`), serta verifikasi keamanan/metadata/Creator Signature/SVG pra-rilis (`audit.test.js`).
+
+### Verifikasi Browser & Cetak (Chrome Headless)
+
+Verifikasi langsung pada bundel produksi `dist/` menggunakan Chrome Headless mencakup:
+
+- **Responsivitas & Tata Letak Panel Share:** `0` *horizontal overflow* dan `0` *overlap* header pada viewport `320px`, `375px`, `768px`, dan `1280px` (baik saat `#share-panel` tertutup maupun terbuka), tanpa *console/page error* dan tanpa permintaan jaringan eksternal.
+- **Interaksi & Aksesibilitas:** Uji Clipboard API nyata, *fallback* `<textarea readonly>`, penutupan panel melalui tombol `Escape` beserta pemulihan fokus ke `#share-toggle-btn`, serta preservasi penuh jawaban refleksi, skor, dan status sesi saat berpindah bahasa **ID | EN**.
+- **Cetak PDF A4 (Panel Share Terbuka):** Keempat skenario cetak (`ID 0/3`, `ID 3/3`, `EN 0/3`, `EN 3/3`) tetap menghasilkan tepat **2 halaman** A4 portrait bersih dengan seluruh elemen Share tersembunyi melalui `@media print` (`0` teks undangan tercetak).
+- **Keterbatasan Jujur:** Pemanggilan Web Share API pada lingkungan Chrome Headless diuji menggunakan *mock* fungsi `navigator.share`, bukan pengiriman fisik melalui OS *share sheet* ke aplikasi penerima nyata.
 
 ---
 
@@ -112,7 +173,7 @@ Perintah berikut menghasilkan artefak statis siap tayang di direktori `dist/`:
 npm run build
 ```
 
-Hasil build berisi `dist/index.html` beserta bundel JavaScript dan CSS di `dist/assets/`.
+Hasil build produksi terbaru: **`24 modules transformed`** (`0` warning, `0` error), menghasilkan `dist/index.html` beserta bundel JavaScript dan CSS di `dist/assets/`.
 
 ---
 
@@ -123,7 +184,7 @@ Berdasarkan audit kode aplikasi sisi klien (`src/`, `index.html`, dan bundel pro
 - Seluruh jawaban refleksi, hasil skor, status bahasa, timer jeda mikro, dan pilihan rencana 72 jam diproses secara lokal di memori sesi peramban (*in-memory*).
 - Kode aplikasi sisi klien tidak menggunakan `localStorage`, `sessionStorage`, `document.cookie`, `fetch`, `XMLHttpRequest`, skrip analitik, maupun pelacak pihak ketiga.
 - Efek suara berbasis Web Audio API berada dalam kondisi *default* **mati** dan tidak memuat berkas audio eksternal.
-- Fitur **Bagikan Tautan Platform** hanya membentuk dan menyalin URL publik bersih (tanpa *query string* atau *fragment*) bersama pesan ajakan umum, tanpa menyertakan skor, jawaban, atau rencana pribadi pengguna.
+- Fitur **Berbagi Pesan Undangan** (`#share-toggle-btn` + `#share-panel` melalui `src/logic/sharePlatform.js` dan `mountHeaderShareControl()` di `src/components/SiteChrome.js`) terisolasi penuh dari data asesmen maupun refleksi: hanya membentuk pesan undangan dwibahasa kanonis dengan URL publik bersih (`https://platform-psikoedukasi.netlify.app`, tanpa *query string* atau *fragment*), dirakit dengan nol `innerHTML` melalui DOM API, tidak pernah menyertakan skor, jawaban, atau rencana pribadi pengguna, serta tersembunyi di `@media print`.
 - Tautan eksternal (DOI referensi dan direktori layanan bantuan) hanya dibuka apabila diklik secara eksplisit oleh pengguna di tab baru dengan atribut `target="_blank" rel="noopener noreferrer"`.
 
 **Batasan Cakupan Privasi:** Pernyataan di atas berlaku untuk kode aplikasi sisi klien. Log akses standar tingkat server/penyedia hosting, cache peramban, maupun jaringan internet pengguna berada di luar cakupan audit kode aplikasi ini.
